@@ -7,6 +7,7 @@ Instructions for AI agents and people working in this repository.
 - **Always commit to `main` and push to `origin main`.** No feature branches and no pull requests, unless the owner asks for one.
 - Run `npm run build` before you push. Every push to `main` deploys to GitHub Pages.
 - If the push is rejected, run `git pull --rebase origin main` and push again. Never force-push.
+- The title screen shows the latest commit's date and subject as "Last update". Write the subject so that a player understands it.
 - After pushing, check the deploy: `gh run watch` or `gh run list --limit 1`.
 
 Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
@@ -30,11 +31,12 @@ Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
 - `src/game/traced.js`, `walls.js`: floors 2 and 5 are built from walls and doors traced from the drawings (floor 6 gets its missing partitions the same way). To change a wall, edit its line in `traced.js`; the plan, routes and furniture follow
 - `src/game/specials.js`: what the special rooms do, the side job, room signs. `plan.js`: draws the floor plan
 - `src/game/dressing.js`: floors, furniture, posters, neon, crime scene and guide lines for each room, drawn in code and placed from the seed. `Nav.tryClose` refuses furniture that would cut off part of a floor
-- `src/game/lift.js`, `transit.js`: the lift cab, the ride between floors, and stairwell D
+- `src/game/lift.js`, `transit.js`: the lift cab, the ride between floors, and the climb. `stairwell.js`: stairwells D and E as they stand on each floor
+- `src/game/roof.js`: the roof beside floor 6 and its ventilation room. `cut.js`: cuts doorways (`holes` in `traced.js`) into the original wall models
 - `src/game/actors.js`, `boss.js`: the machine, mimics, chairs and the final boss
 - `src/game/player.js`, `input.js`: movement; keyboard and mouse, touch, gamepad and WebXR
 - `src/game/text.js`: the script, floor twists and power-up names. Tone: film noir detective story. The detective narrates in the past tense (`CASE`), the machine taunts (`TAUNTS`). Goals and tips stay plain, so players know what to do
-- `tools/bot.js`: plays the whole game by itself. `tools/look.js`: puts the camera in a room. `tools/runs.js`: several hunts, by lift or stairs. `tools/stage.js`, `tools/transit.js`: jump to a floor, a ride or a climb
+- `tools/bot.js`: plays the whole game by itself. `tools/look.js`: puts the camera in a room. `tools/runs.js`: several hunts, by lift or stairs. `tools/reach.js`: every room and stairwell can be walked to. `tools/climbs.js`: every climb. `tools/stage.js`, `tools/transit.js`: jump to a floor, a ride or a climb
 
 ## Rules of thumb
 

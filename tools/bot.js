@@ -3,7 +3,7 @@
 // It uses the same movement, aim and fire code as a player, but steps time faster than real life.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false} = {}) {
+export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false /* 'D' or 'E' */} = {}) {
 	const log = [];
 	const p = game.player;
 	game.input.lock = () => {};
@@ -62,7 +62,7 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 				const cup = p.caffeine < 45 && game.items.filter(a => a.kind === 'cup').toSorted((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
 				const field = cup ? nav.field(cup.pos.x, cup.pos.z) : m.dead ? game.liftField : m.field;
 				const w = nav.next(field, p.pos.x, p.pos.z);
-				if (m.dead && stairs) { const q = nav.next(nav.field(game.world.stairs.x, game.world.stairs.z), p.pos.x, p.pos.z) ?? game.world.stairs; face(q.x, q.z); }
+				if (m.dead && stairs) { const well = game.world.stairs.find(s => s.id === stairs) ?? game.world.stairs[0]; const q = nav.next(nav.field(well.x, well.z), p.pos.x, p.pos.z) ?? well; face(q.x, q.z); }
 				else {
 					const door = game.world.cabs[1].origin;
 					const near = m.dead && Math.abs(p.pos.z - door.z) < 0.35 && p.pos.x > door.x - 1.6;

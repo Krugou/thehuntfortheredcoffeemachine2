@@ -24,9 +24,9 @@ export async function ride(game, index) {
 	game.player.teleport({x: c.x + 1.1, y: 0, z: c.z}, -Math.PI / 2);
 	step(game, 1);
 }
-export async function climb(game, index) {
+export async function climb(game, index, well = 'D') {
 	await open(game, index);
-	const s = game.world.stairs;
+	const s = game.world.stairs.find(o => o.id === well);
 	game.player.teleport({x: s.x, y: 0, z: s.z}, 0);
 	step(game, 0.7);
 	await wait(400);

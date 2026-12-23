@@ -28,7 +28,8 @@ A keyboard and mouse are all you need.
 - **The whole building.** Floors 2 and 5 are traced wall by wall from the drawings, with the library, changing rooms, digital studios and every office.
 - **Real floor plans.** The rooms have the numbers and names from the building's drawings. Press M for the plan of the floor you are on.
 - **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
-- **Stairwell D**, where the drawings put it: quicker than the lift, but the machine rolls beans at you.
+- **Stairwells D and E**, where the drawings put them: quicker than the lift, but the machine rolls beans at you. You come out of the same stairwell upstairs.
+- **The roof**: floor 6 has a door out into the rain, and the ventilation room stands out there with its fan control.
 - **Special rooms**: fuse boxes, server rooms, a VR lab, a rest room, break rooms and more each do something. Special blends are kept in storage rooms.
 - **Every room dressed for its job**: racks with blinking lights, toilets, bunks, bookshelves, neon, posters and whiteboards. Follow the painted lines from the lifts to the special rooms.
 - **A crime scene on every floor**, with coffee footprints that lead to where the machine started.

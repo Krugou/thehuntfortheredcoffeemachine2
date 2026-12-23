@@ -26,7 +26,7 @@ const setRows = (el, rows) => el.replaceChildren(...rows.flatMap(row => row.map(
 const LEVELS = [
 	{id: 2, name: 'Floor 2', hp: 16, chairs: 9, mimics: 2, cups: 16, reach: 55},
 	{id: 5, name: 'Floor 5', hp: 24, chairs: 12, mimics: 3, cups: 16, reach: 75},
-	{id: 6, name: 'Floor 6', hp: 30, chairs: 11, mimics: 3, cups: 12},
+	{id: 6, name: 'Floor 6', hp: 30, chairs: 13, mimics: 3, cups: 16, reach: 85},
 	{id: 7, name: 'Floor 7', hp: 36, chairs: 14, mimics: 3, cups: 13},
 	{id: 8, name: 'Floor ∞', boss: true},
 ];
@@ -141,6 +141,12 @@ export class Game {
 	}
 
 	refreshTitle() {
+		$('updated').hidden = !__UPDATE__;
+		if (__UPDATE__) {
+			$('updatedate').textContent = new Date(__UPDATE__.date).toLocaleDateString('en-GB', {day: 'numeric', month: 'long', year: 'numeric'});
+			$('updatedate').dateTime = __UPDATE__.date;
+			$('updatetext').textContent = __UPDATE__.text;
+		}
 		$('seedline').textContent = this.rival
 			? `You have been challenged on hunt ${this.seed}. Beat ${formatTime(this.rival)}.`
 			: this.seed === todaySeed() ? `Today's hunt, ${this.seed}. Everyone gets the same one.` : `Hunt ${this.seed}`;
@@ -561,7 +567,7 @@ export class Game {
 	machineDown(m) {
 		this.cleared = true;
 		const {nav, lifts} = this.world;
-		this.world.unlockLifts();
+		this.world.unlockWays();
 		this.fx.emit(new THREE.Vector3(m.pos.x, 1, m.pos.z), {count: 70, color: 0xffffff, speed: 6, size: 0.14, grav: -1, life: 1.3});
 		this.dropBeans(m.pos, 6);
 		audio.scream();
@@ -569,7 +575,7 @@ export class Game {
 		this.say(pickLine(TAUNTS.down));
 		this.narrate(pickLine(CASE.down));
 		this.goal('Take a lift, or the stairs');
-		this.banner('It got away', 'Green light: the lifts. Amber light: the stairs, faster but dangerous');
+		this.banner('It got away', 'Green light: the lifts. Amber light: stairwells D and E, faster but dangerous');
 		this.liftField = nav.field(lifts[1].x, lifts[1].z);
 		this.beacon = new THREE.Group();
 		for (const l of lifts) {
@@ -579,12 +585,13 @@ export class Game {
 		}
 		this.lamp(lifts[1].x, 1.8, lifts[1].z, 2.5, 0x4dff88);
 		for (const c of this.world.cabs) { c.target = 1; c.setScreen(CASE.lift[this.levelIndex + 1][0]); }
-		const {stairs} = this.world;
-		const door = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffb347, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false}));
-		door.position.set(stairs.x, 1.5, stairs.z);
-		const sign = this.rooms.sign('Stairwell D', '#ffb347', 1.9);
-		sign.position.set(stairs.x, 1.9, stairs.z);
-		this.beacon.add(door, sign);
+		for (const s of this.world.stairs) {
+			const door = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffb347, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false}));
+			door.position.set(s.x, 1.5, s.z);
+			const sign = this.rooms.sign(`Stairwell ${s.id}`, '#ffb347', 1.9);
+			sign.position.set(s.x, 1.9, s.z);
+			this.beacon.add(door, sign);
+		}
 		this.scene.add(this.beacon);
 	}
 
@@ -843,7 +850,10 @@ export class Game {
 		}
 		const cab = cabs.findIndex(c => c.contains(p.pos));
 		if (cab >= 0) this.interlude = new Ride(this, cabs[cab], this.levelIndex + 1, cab);
-		else if (flatDist(stairs, p.pos) < 0.9) this.interlude = new Climb(this, this.levelIndex + 1);
+		else {
+			const well = stairs.find(s => flatDist(s, p.pos) < 0.9);
+			if (well) this.interlude = new Climb(this, this.levelIndex + 1, well.id);
+		}
 	}
 
 	celebrate(dt) {

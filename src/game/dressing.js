@@ -60,6 +60,7 @@ const FLOORS = {
 	vr: [(g, w, h) => { g.fillStyle = '#150b1e'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ff8fd0'; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.strokeStyle = '#6a3a80'; g.lineWidth = 2; for (let i = 1; i < 4; i++) { g.strokeRect(0, 0, (w * i) / 4, h); g.strokeRect(0, 0, w, (h * i) / 4); } }, 2],
 	iot: [(g, w, h, r) => { g.fillStyle = '#123026'; g.fillRect(0, 0, w, h); g.strokeStyle = g.fillStyle = '#4fae76'; g.lineWidth = 3; for (let i = 0; i < 9; i++) { const x = Math.floor(r() * 8) * w / 8 + 9; const y = Math.floor(r() * 8) * h / 8 + 9; const l = (1 + Math.floor(r() * 3)) * w / 8; g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y); g.lineTo(x + l + 14, y + 14); g.stroke(); g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); } }, 2],
 	rest: [(g, w, h, r) => { g.fillStyle = '#26345e'; g.fillRect(0, 0, w, h); g.fillStyle = '#c9d4ff'; for (let i = 0; i < 26; i++) { g.beginPath(); g.arc(r() * w, r() * h, 1 + r() * 3, 0, 7); g.fill(); } }, 2.4],
+	vent: [(g, w, h) => { g.fillStyle = '#4d5356'; g.fillRect(0, 0, w, h); g.strokeStyle = '#737b7f'; g.lineWidth = 5; for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) { const s = (i + k) % 2 ? 9 : -9; g.beginPath(); g.moveTo(i * 32 + 16 - s, k * 32 + 7); g.lineTo(i * 32 + 16 + s, k * 32 + 25); g.stroke(); } }, 1.2],
 	hall: [(g, w, h, r) => { g.fillStyle = '#6d6259'; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = [CREAM, RED, '#3a2c25', '#c98a45'][Math.floor(r() * 4)]; g.beginPath(); g.ellipse(r() * w, r() * h, 1 + r() * 4, 1 + r() * 2.5, r() * 3, 0, 7); g.fill(); } }, 1.6],
 	wood: [(g, w, h, r) => { for (let i = 0; i < 8; i++) { g.fillStyle = ['#7a4b28', '#87552f', '#6c4122', '#8f5d36'][Math.floor(r() * 4)]; g.fillRect(0, (i * h) / 8, w, h / 8); g.fillStyle = '#40240f'; g.fillRect(0, (i * h) / 8, w, 2); g.fillRect(r() * w, (i * h) / 8, 2, h / 8); } }, 1.4],
 	carpetA: [carpet('#4a2320', '#8f3a2e'), 1],
@@ -273,7 +274,7 @@ Object.assign(FURNITURE, {
 
 const SETS = {
 	servers: ['rack', 'rack', 'rack'], store: ['shelf', 'shelf', 'shelf', 'files'], pantry: ['vending', 'cooler', 'fridge'], wc: ['sinks', 'toilet', 'toilet'], mop: ['shelf'],
-	power: ['rack'], vr: ['rack', 'robots', 'plant'], iot: ['robots', 'rack', 'robots', 'plant'], rest: ['bunk', 'bunk', 'plant'], cameras: ['files', 'plant'],
+	power: ['rack'], vent: ['rack', 'files'], vr: ['rack', 'robots', 'plant'], iot: ['robots', 'rack', 'robots', 'plant'], rest: ['bunk', 'bunk', 'plant'], cameras: ['files', 'plant'],
 };
 
 function setOf(room) {
@@ -342,14 +343,15 @@ export class Dressing {
 		this.fans = [];
 		this.batch = new Batch(rng);
 		const {nav, rooms, spawn, lifts, stairs} = world;
-		this.keep = [spawn, stairs, ...lifts, ...rooms.map(r => r.spot)];
+		this.keep = [spawn, ...stairs, ...lifts, ...rooms.map(r => r.spot)];
 		for (const r of rooms) r.cells = nav.cells.map(i => nav.point(i)).filter(p => r.has(p.x, p.z));
-		rooms.forEach((r, i) => this.layFloor(r, i));
-		rooms.forEach((r, i) => this.furnish(r, i));
+		// The roof looks after itself.
+		rooms.forEach((r, i) => r.kind !== 'roof' && this.layFloor(r, i));
+		rooms.forEach((r, i) => r.kind !== 'roof' && this.furnish(r, i));
 		this.crimeScene();
 		this.guideLines();
 		this.lamps();
-		if (openSky) this.skyline();
+		if (openSky || world.roof) this.skyline();
 		this.meshes = this.batch.build(this.group);
 		this.leds = this.meshes.led;
 		world.group.add(this.group);
@@ -605,7 +607,7 @@ export class Dressing {
 	lamps() {
 		if (this.openSky) return;
 		const spots = [];
-		for (const r of this.world.rooms) for (const p of r.cells) if (Math.round(p.x / 0.5) % 7 === 0 && Math.round(p.z / 0.5) % 7 === 0) spots.push(p);
+		for (const r of this.world.rooms) if (r.kind !== 'roof') for (const p of r.cells) if (Math.round(p.x / 0.5) % 7 === 0 && Math.round(p.z / 0.5) % 7 === 0) spots.push(p);
 		this.panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.04, 0.55), new THREE.MeshBasicMaterial(), spots.length);
 		spots.forEach((p, i) => { this.panels.setMatrixAt(i, m4.makeTranslation(p.x, 3, p.z)); this.panels.setColorAt(i, col.set(0xffedc8).multiplyScalar(this.rng() < 0.3 ? 0.12 : 0.85)); });
 		this.group.add(this.panels);

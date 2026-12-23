@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {clamp} from './util.js';
 
 export const KIND_COLORS = {
-	power: '#ffd34d', servers: '#7fd4ff', cameras: '#c79bff', vr: '#ff8fd0', iot: '#6fdc8c', pantry: '#ffb347', rest: '#9fb8ff', mop: '#8fd3bd', order: '#ffffff',
+	power: '#ffd34d', servers: '#7fd4ff', cameras: '#c79bff', vr: '#ff8fd0', iot: '#6fdc8c', pantry: '#ffb347', rest: '#9fb8ff', mop: '#8fd3bd', vent: '#b7d94c', order: '#ffffff',
 };
 
 /** Cuts the walls at eye height, which turns the 3D floor back into its floor plan. */
@@ -88,7 +88,7 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 	};
 	if (cleared) {
 		spot(world.lifts[1], '#4dff88', 'Lifts');
-		spot(world.stairs, '#ffb347', 'Stairs D');
+		for (const s of world.stairs) spot(s, '#ffb347', `Stairs ${s.id}`);
 	}
 	if (machine) spot(machine, '#ff3b22', 'Machine');
 	if (!player) return;

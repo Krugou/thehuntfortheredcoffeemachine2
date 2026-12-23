@@ -13,6 +13,7 @@ const PROPS = {
 	vr: g => { part(g, [0.4, 0.22, 0.2], 0xf1ede6, 0); part(g, [0.34, 0.14, 0.02], 0xff8fd0, 0, 0.11, true); part(g, [0.42, 0.05, 0.4], 0x35302d, 0, -0.2); },
 	pantry: g => { part(g, [0.4, 0.5, 0.3], COLORS.red, 0.04); part(g, [0.28, 0.2, 0.05], 0x1b0f0a, -0.02, 0.15); part(g, [0.06, 0.12, 0.08], 0xffb347, 0.04, 0.17, true); },
 	rest: g => { part(g, [0.8, 0.12, 0.4], 0x9fb8ff, -0.1); part(g, [0.2, 0.1, 0.34], 0xf6e7cf, 0.01).position.x = -0.28; },
+	vent: g => { part(g, [0.5, 0.5, 0.1], 0x3a4043, 0); for (let i = 0; i < 4; i++) { const b = part(g, [0.44, 0.09, 0.03], 0xb7d94c, 0, 0.08, true); b.rotation.z = i * 0.785; } },
 	mop: g => { part(g, [0.3, 0.26, 0.3], 0x8fd3bd, -0.14); part(g, [0.04, 0.8, 0.04], 0xb98a55, 0.2).rotation.z = 0.25; },
 	iot: g => { part(g, [0.28, 0.28, 0.28], 0x6fdc8c, 0); part(g, [0.1, 0.1, 0.02], 0xffffff, 0.02, 0.15, true); },
 };
@@ -120,6 +121,7 @@ export class Rooms {
 		this.visited.add(this.here.no);
 		game.roomsSeen++;
 		if (this.here.kind === 'wc') game.think('wc');
+		if (this.here.kind === 'roof') game.think('roof');
 	}
 
 	deliver() {
@@ -160,6 +162,19 @@ export class Rooms {
 		if (kind === 'rest') { game.player.caffeine = Math.max(game.player.caffeine, 125); game.time += 5; }
 		if (kind === 'mop') for (const m of game.actors) if (m instanceof Mimic) m.pop(false, true);
 		if (kind === 'iot') this.hire();
+		if (kind === 'vent') this.blow();
+	}
+
+	/** Every chair on the floor goes at once, so they share one bang and leave no beans. */
+	blow() {
+		const {game} = this;
+		for (const c of game.actors) {
+			if (!(c instanceof Chair) || c.dead) continue;
+			c.dead = true;
+			game.chairs++;
+			game.fx.emit(new THREE.Vector3(c.pos.x, 0.6, c.pos.z), {count: 8, color: 0x2f5cff, speed: 6, size: 0.08});
+		}
+		audio.burst();
 	}
 
 	/** The VR lab turns the building into a wireframe. Unlit lines: lit ones have no normals, and render as NaN. */

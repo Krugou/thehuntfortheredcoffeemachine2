@@ -52,6 +52,8 @@ export const CASE = {
 	mimic: 'It was the wrong shade of red. In this town, that is the difference between a coffee and a confession.',
 	half: 'It was leaking now. So was its story.',
 	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
+	stairsE: 'Stairwell E. The one nobody swept, and nobody talked about. It was quieter there. Quiet is just trouble holding its breath.',
+	roof: 'I stepped out onto the roof. The rain fell on the city like it had a grudge. For once, it was not about me.',
 	breakRoom: 'The doors opened on four. Five chairs, one cup, no names. They looked at me the way chairs do. I let the doors close.',
 	wc: 'Coffee goes in, the truth comes out. I washed my hands of it.',
 	wreck: 'It was beans all the way through. Somebody would send me a bill. Somebody always did.',
@@ -71,6 +73,7 @@ export const ROOMS = {
 	iot: {name: 'Smart mug', tip: 'It shoots chairs for you for 25 seconds', line: 'The mug had a chip in it. Two, if you counted the rim. It wanted in on the case.'},
 	pantry: {name: 'Free refill', tip: '45 mg of caffeine', line: 'The break room. One tap still worked. I drank like a man with something to forget.'},
 	rest: {name: 'Rest room', tip: 'A power nap: 125 mg, for 5 seconds of your time', line: 'I closed my eyes for five seconds. It was the best relationship I ever had.'},
+	vent: {name: 'Fan control', tip: 'The draught blows every chair on this floor to pieces', line: 'I threw the switch. The building took one long breath, and every chair on the floor went with it.'},
 	mop: {name: 'Mop bucket', tip: 'All the fakes on this floor are cleaned up', line: 'I mopped the floor with the impostors. Somebody had to do the dirty work, and I had the bucket.'},
 };
 

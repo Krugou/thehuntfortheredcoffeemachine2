@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
+import {cutHoles} from './cut.js';
 import {Dressing} from './dressing.js';
 import {Lift} from './lift.js';
 import {loadModel} from './models.js';
-import {NavGrid} from './nav.js';
+import {CELL, NavGrid} from './nav.js';
 import {slicePlan} from './plan.js';
+import {ceilings, Roof} from './roof.js';
 import {roomsOf, stairsOf} from './rooms.js';
+import {buildStairs, STAIRWELLS} from './stairwell.js';
 import {TRACED} from './traced.js';
 import {COLORS, makeRng} from './util.js';
-import {buildTraced} from './walls.js';
+import {buildTraced, holeBox} from './walls.js';
 
 const CEILING = 3.02;
 // Floors without a `floor` model are built from the traced floor plan. solid: blocks movement. doors: split into single doors that can be kicked off their hinges.
@@ -20,7 +23,7 @@ export const FLOORS = {
 		solid: [], spawn: [-3, -8, Math.PI / 2], lift: {z: 0, step: 2.75}, music: 'Waverer', kitchen: [0, 0, 0],
 	},
 	6: {
-		floor: '6-floor', solid: ['6-walls', '6-desks'], doors: '6-doors', spawn: [-3, -8, Math.PI / 2], lift: {z: 0, step: 2.75}, music: 'AbandonedStreets',
+		floor: '6-floor', solid: ['6-walls', '6-desks'], doors: '6-doors', spawn: [-3, -8, Math.PI / 2], lift: {z: 0, step: 2.75}, music: 'AbandonedStreets', roof: true,
 		kitchen: [0, 0, 0], tint: {'6-walls': 0x2f8f86, '6-floor': 0x5b5148, '6-doors': 0xe0a13c},
 	},
 	7: {
@@ -165,13 +168,23 @@ export class World {
 		};
 		models.forEach((m, i) => { tint(m, names[i]); this.group.add(m); });
 		const solids = (def.floor ? models.slice(1) : models).flatMap(meshesOf);
-		this.traced = TRACED[id] && buildTraced(id);
-		if (this.traced) {
+		const plan = TRACED[id];
+		this.cut = plan.holes ? meshesOf(models[1]).map(m => cutHoles(m, plan.holes.map(holeBox))) : []; // solid[0] is the walls
+		this.traced = buildTraced(plan);
+		{
 			this.group.add(this.traced.group, ...this.traced.doors.map(d => d.mesh));
 			this.windows = this.traced.windows;
 			solids.push(this.traced.solid);
 		}
 		const floorMeshes = def.floor ? meshesOf(models[0]) : [this.traced.ground];
+		this.stairways = STAIRWELLS.map(buildStairs);
+		for (const s of this.stairways) { this.group.add(s.group); solids.push(s.block); }
+		if (def.roof) {
+			this.roof = new Roof({openSky});
+			this.group.add(this.roof.group, ...this.roof.doors.map(d => d.mesh));
+			solids.push(...this.roof.solids);
+			floorMeshes.push(this.roof.floor);
+		}
 
 		this.lifts = [];
 		this.buttonMats = [];
@@ -201,9 +214,7 @@ export class World {
 			this.doors = splitDoors(doorModel);
 			for (const d of this.doors) this.group.add(d.mesh);
 		}
-		if (this.traced) {
-			this.doors.push(...this.traced.doors);
-		}
+		this.doors.push(...this.traced.doors, ...this.roof?.doors ?? []);
 
 		this.setColliders(solids);
 		this.plan = slicePlan(this.colliderGeo.attributes.position.array);
@@ -211,6 +222,11 @@ export class World {
 		this.floorBvh = new MeshBVH(fgeo);
 		fgeo.computeBoundingBox();
 		this.bounds = fgeo.boundingBox;
+		if (this.roof) {
+			// Keep the walking grid where it was before the roof widened it: narrow doors depend on it.
+			const {x} = new THREE.Box3().setFromObject(models[0]).min;
+			this.bounds.min.x = x - Math.ceil((x - this.bounds.min.x) / CELL) * CELL;
+		}
 
 		const size = this.bounds.getSize(new THREE.Vector3());
 		const mid = this.bounds.getCenter(new THREE.Vector3());
@@ -219,10 +235,12 @@ export class World {
 			this.ceiling = 30;
 		} else {
 			const t = ceilingTexture();
-			t.repeat.set(size.x / 2.4, size.z / 2.4);
-			const c = new THREE.Mesh(new THREE.PlaneGeometry(size.x, size.z), new THREE.MeshStandardMaterial({map: t, roughness: 1}));
-			c.rotation.x = Math.PI / 2;
-			c.position.set(mid.x, CEILING, mid.z);
+			if (!this.roof) t.repeat.set(size.x / 2.4, size.z / 2.4);
+			const c = this.roof ? new THREE.Mesh(ceilings(CEILING), new THREE.MeshStandardMaterial({map: t, roughness: 1, side: THREE.DoubleSide})) : new THREE.Mesh(new THREE.PlaneGeometry(size.x, size.z), new THREE.MeshStandardMaterial({map: t, roughness: 1}));
+			if (!this.roof) {
+				c.rotation.x = Math.PI / 2;
+				c.position.set(mid.x, CEILING, mid.z);
+			}
 			this.group.add(c);
 		}
 
@@ -234,7 +252,7 @@ export class World {
 		this.lifts = this.lifts.map(l => { const p = this.nav.point(this.nav.snap(l.x, l.z)); return new THREE.Vector3(p.x, 0, p.z); });
 		this.cabs.forEach((c, i) => this.nav.addExit((x, z) => c.covers(x, z, 0.5), this.lifts[i]));
 		this.rooms = roomsOf(id, this.nav);
-		this.stairs = stairsOf(id, this.nav);
+		this.stairs = stairsOf(STAIRWELLS, this.nav);
 		this.dressing = new Dressing(this, makeRng(`${seed}/${id}/dressing`), {dark, openSky});
 		this.colliderGeo.dispose();
 		this.setColliders([...solids, this.dressing.colliders]);
@@ -342,7 +360,7 @@ export class World {
 			if (vel.y < 0) vel.y = 0;
 			grounded = true;
 		}
-		if (pos.y + h > this.ceiling) { pos.y = this.ceiling - h; vel.y = Math.min(0, vel.y); }
+		if (pos.y + h > this.ceiling && !this.roof?.outdoors(pos.x, pos.z)) { pos.y = this.ceiling - h; vel.y = Math.min(0, vel.y); }
 		return grounded;
 	}
 
@@ -363,7 +381,7 @@ export class World {
 			if (t < 0 || t > (best?.distance ?? far)) continue;
 			const point = origin.clone().addScaledVector(dir, t);
 			if (y === 0 && this.radius && Math.hypot(point.x, point.z) > this.radius) continue;
-			if (y > 0 && this.openSky) continue;
+			if (y > 0 && (this.openSky || this.roof?.outdoors(point.x, point.z))) continue;
 			best = {point, normal: new THREE.Vector3(0, ny, 0), distance: t};
 		}
 		return best;
@@ -376,7 +394,9 @@ export class World {
 		return !hit || hit.distance > d - 0.3;
 	}
 
-	unlockLifts() {
+	/** The machine is gone: lift buttons turn green, and the gates in the stairwells roll up. */
+	unlockWays() {
+		this.unlocked = true;
 		for (const m of this.buttonMats ?? []) { m.emissive.set(0x33ff77); m.emissiveIntensity = 0.9; }
 	}
 
@@ -399,6 +419,8 @@ export class World {
 	update(dt, gravity) {
 		for (const c of this.cabs) c.update(dt);
 		this.dressing?.update(dt, this.calm);
+		this.roof?.update(dt, this.calm);
+		if (this.unlocked) for (const s of this.stairways ?? []) if (s.shutter.scale.y > 0.06) { s.shutter.scale.y = Math.max(0.05, s.shutter.scale.y - dt * 0.7); s.shutter.position.y = 2.95 * (1 - s.shutter.scale.y); }
 		for (const d of this.doors) {
 			if (d.state !== 'fly') continue;
 			d.t += dt;
@@ -432,6 +454,9 @@ export class World {
 		this.colliderGeo?.dispose();
 		this.dressing?.dispose();
 		this.traced?.dispose();
+		this.roof?.dispose();
+		for (const g of this.cut ?? []) g.dispose();
+		for (const s of this.stairways ?? []) s.group.traverse(o => o.geometry?.dispose());
 		for (const c of this.cabs) c.dispose();
 		for (const d of this.doors) d.mesh.geometry.dispose();
 	}

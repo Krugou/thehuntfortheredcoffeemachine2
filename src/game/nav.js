@@ -1,6 +1,6 @@
 import {clamp} from './util.js';
 
-const CELL = 0.5;
+export const CELL = 0.5;
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** Walkable grid flood-filled from the spawn point, so everything placed on it is reachable. */

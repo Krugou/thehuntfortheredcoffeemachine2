@@ -196,7 +196,7 @@ export class Ride {
 
 const pickSign = t => ['8', '9', '42', '99', '404', '-1'][Math.floor(t * 9) % 6];
 
-// ---------------------------------------------------------------- stairwell D
+// ---------------------------------------------------------------- stairwells D and E
 
 const RISE = 3.6;
 const RUN = 3.6;
@@ -204,7 +204,7 @@ const END = 1.8; // flights span x = -END..END
 const LAND = 2.4;
 const LANE = 1.3;
 
-/** Stairwell D from the floor plans: two flights and a half landing per storey. */
+/** A stairwell from the floor plans: two flights and a half landing per storey. */
 export class StairWorld extends World {
 	constructor(storeys, names) {
 		super();
@@ -336,8 +336,8 @@ class Roller {
 
 /** Taking the stairs: quicker than the lift, and the machine throws things at you. */
 export class Climb {
-	constructor(game, next) {
-		Object.assign(this, {game, next, phase: 'fade', t: 0});
+	constructor(game, next, well = 'D') {
+		Object.assign(this, {game, next, well, phase: 'fade', t: 0});
 		this.to = next === 4 ? 8 : game.levels[next].id;
 		this.from = game.level.id;
 		game.fade(true);
@@ -360,9 +360,9 @@ export class Climb {
 		});
 		game.build(this.next).then(w => { this.ready = w; }).catch(err => game.stuck(err));
 		game.goal('Climb. Jump or shoot the beans');
-		game.banner('Stairwell D', 'Shoot the beans or jump them');
+		game.banner(`Stairwell ${this.well}`, 'Shoot the beans or jump them');
 		game.hush();
-		game.narrate(CASE.stairs);
+		game.narrate(this.well === 'E' ? CASE.stairsE : CASE.stairs);
 		game.fade(false);
 		this.phase = 'climb';
 		this.t = 0;
@@ -390,7 +390,7 @@ export class Climb {
 		}
 		this.timer -= dt;
 		if (this.timer < 0 && s < world.length - 4 && !game.asleep) {
-			this.timer = this.to === 8 ? 0.95 : 1.25;
+			this.timer = (this.to === 8 ? 0.95 : 1.25) * (this.well === 'E' ? 1.4 : 1); // E is further from the lifts, but quieter
 			const r = new Roller(game, world, Math.min(world.length, s + 13));
 			game.actors.push(r);
 			game.scene.add(r.object);
@@ -404,8 +404,8 @@ export class Climb {
 				if (token !== game.token) return;
 				const w = this.ready;
 				try {
-					const from = w.stairs ?? w.spawn;
-					const yaw = w.stairs ? Math.atan2(w.stairs.x - w.spawn.x, w.stairs.z - w.spawn.z) : w.spawnYaw;
+					const from = w.stairs?.find(o => o.id === this.well) ?? w.spawn; // out of the same stairwell
+					const yaw = from.yaw ?? w.spawnYaw;
 					game.clearLevel();
 					if (await game.arrive(this.next, w, {pos: new THREE.Vector3(from.x, 0, from.z), yaw})) {
 						if (w.radius) for (const c of w.cabs) { c.gone = true; c.group.visible = false; }

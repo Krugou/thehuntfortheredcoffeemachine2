@@ -1,11 +1,17 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {toMetres} from './rooms.js';
-import {TRACED} from './traced.js';
 
 const HEIGHT = 3.02;
 const DOOR = 1.42; // a little wider than on the drawings, so that chairs fit through too
 const LINTEL = 2.15;
+const HOLE = 1.5;
+
+/** The box to cut out of a model's wall for a doorway at `px`. */
+export function holeBox(px) {
+	const {x, z} = toMetres(px);
+	return new THREE.Box3(new THREE.Vector3(x - 0.4, -1, z - HOLE / 2), new THREE.Vector3(x + 0.4, LINTEL, z + HOLE / 2));
+}
 
 function slab(a, b, thick, y0, y1, pad = 0) {
 	const l = Math.hypot(b.x - a.x, b.z - a.z) + pad;
@@ -46,8 +52,7 @@ function nightTexture() {
 }
 
 /** Turns traced lines into walls with door openings, kickable doors and windows. */
-export function buildTraced(floor) {
-	const plan = TRACED[floor];
+export function buildTraced(plan) {
 	const segs = [];
 	for (const [list, thick] of [[plan.outer ?? [], 0.3], [plan.inner, 0.13]]) {
 		for (const line of list) for (let i = 1; i < line.length; i++) {
@@ -67,7 +72,7 @@ export function buildTraced(floor) {
 			const d = Math.abs((p.x - s.a.x) * s.uz - (p.z - s.a.z) * s.ux);
 			if (t > 0 && t < s.l && d < bestD && s.thick < 0.2) { bestD = d; best = {s, t}; }
 		}
-		if (!best) { console.warn(`Floor ${floor}: no wall for the door at ${px}`); continue; }
+		if (!best) { console.warn(`No wall for the door at ${px}`); continue; }
 		const {s} = best;
 		const half = Math.min(DOOR / 2, s.l / 2);
 		const mid = Math.min(Math.max(best.t, half), s.l - half);
@@ -97,6 +102,13 @@ export function buildTraced(floor) {
 			const p = at(mid);
 			for (const k of [-1, 1]) windows.push({p: new THREE.Vector3(p.x, 0, p.z), n: new THREE.Vector3(s.uz * k, 0, -s.ux * k), w: 2.4});
 		}
+	}
+	// Frames and doors for the holes cut into the original models. All of those walls run north to south.
+	for (const px of plan.holes ?? []) {
+		const {x, z} = toMetres(px);
+		for (const s of [-1, 1]) walls.push(new THREE.BoxGeometry(0.5, LINTEL, 0.06).translate(x, LINTEL / 2, z + s * (HOLE / 2 - 0.03)));
+		walls.push(new THREE.BoxGeometry(0.5, 0.06, HOLE).translate(x, LINTEL + 0.02, z));
+		doors.push({x, z, w: HOLE - 0.12, yaw: Math.PI / 2});
 	}
 	const group = new THREE.Group();
 	const add = (list, mat) => {

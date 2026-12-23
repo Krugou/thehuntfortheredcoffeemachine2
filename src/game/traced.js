@@ -12,6 +12,10 @@ const LIFTS = `
 const STAIR_D = `
 	632,424 756,424
 	664,365 756,365 756,424`;
+// Lift 4 and the cupboards next to stairwell E.
+const STAIR_E = `
+	662,1134 716,1134
+	716,1158 731,1158 731,1232`;
 const SHAFT_D = '779,202 840,266 779,330 779,202';
 // The east side of the building has the same shell on every floor.
 const EAST_SHELL = '632,346 664,346 664,175 750,175 750,22 846,22 846,90 1109,353 846,618 846,700 1109,964 845,1230 664,1232 664,617 580,533';
@@ -195,7 +199,10 @@ export const TRACED = {
 			829,543 875,589
 			884,1097 931,1142
 			884,1097 801,1182
-			843,1140 888,1186`),
+			843,1140 888,1186
+			${STAIR_E}`),
 		doors: points('848,523 819,552 878,1103 808,1175'),
+		holes: [[715, 1146], [662, 446]], // stairwell E, and the way out to the roof
 	},
+	7: {wall: 0x9c2f2a, inner: lines(STAIR_E), doors: [], holes: [[715, 1146]]},
 };

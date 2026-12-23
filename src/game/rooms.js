@@ -75,7 +75,7 @@ const PLANS = {
 		['C214', 'Archive', [[341, 503], [364, 525], [316, 573], [293, 551]], 'store'],
 		['C213', 'Storage', [[290, 553], [314, 576], [280, 610], [257, 588]], 'store'],
 		['D216', 'Lift lobby', [690, 490, 28, 62]],
-		['D201', 'Stairs D', [700, 394, 52, 28]],
+		['D201', 'Stairs D', [736, 394, 18, 28], 'stairs'],
 		['D290', 'Exhibition hall', [[668, 180], [774, 180], [774, 320], [668, 320]]],
 		['D291', 'Exhibition hall', [797, 90, 44, 64]],
 		['D211', 'Electrical', EAST.power, 'power'],
@@ -111,7 +111,7 @@ const PLANS = {
 		['E209', 'Cleaning', [[797, 1186], [838, 1228], [780, 1228], [780, 1205]], 'mop'],
 		['E202', 'Corridor', [[667, 620], [709, 620], [709, 1086], [667, 1086]]],
 		['E203', 'Corridor', [[734, 1092], [762, 1092], [762, 1158], [776, 1172], [776, 1228], [734, 1228]]],
-		['E201', 'Stairs E', [690, 1182, 25, 45]],
+		['E201', 'Stairs E', [692, 1147, 22, 11], 'stairs'],
 	],
 	5: [
 		['C590', 'Staff office', [164, 393, 66, 45]],
@@ -134,7 +134,7 @@ const PLANS = {
 		['C557', 'Digital studio', [[247, 599], [272, 573], [317, 617], [405, 705], [319, 796], [145, 619], [190, 576], [205, 592], [221, 575]]],
 		['C585', 'Digital studio', [[456, 480], [526, 480], [578, 533], [409, 703], [321, 616]]],
 		['C501', 'Lift lobby', [[632, 430], [716, 430], [716, 640], [667, 640], [667, 616], [584, 532], [632, 480]]],
-		['D501', 'Stairs D', [700, 394, 52, 28]],
+		['D501', 'Stairs D', [736, 394, 18, 28], 'stairs'],
 		['D514', 'Break room', [695, 670, 30, 26], 'pantry'],
 		['E521', 'Staff break room', [692, 719, 26, 18], 'pantry'],
 		['D559', 'Classroom', [707, 264, 41, 86]],
@@ -165,9 +165,12 @@ const PLANS = {
 		['E505', 'Storage', [[766, 1116], [832, 1116], [778, 1167], [766, 1154]], 'store'],
 		['E509', 'Cleaning', [[797, 1188], [838, 1228], [780, 1228], [780, 1205]], 'mop'],
 		['E502', 'Corridor', [[733, 744], [759, 790], [759, 912], [753, 1090], [762, 1092], [762, 1158], [776, 1172], [776, 1228], [733, 1228]]],
-		['E501', 'Stairs E', [690, 1182, 25, 45]],
+		['E501', 'Stairs E', [692, 1147, 22, 11], 'stairs'],
 	],
 	6: [
+		['IV', 'Ventilation room', [[180, 440], [497, 440], [497, 487], [452, 530], [230, 530], [180, 480]], 'vent'],
+		['ROOF', 'Above floor 5', [[622, 346], [95, 346], [95, 440], [52, 440], [52, 530], [319, 798], [497, 616], [580, 533], [660, 613], [660, 428], [622, 428]], 'roof', [330, 640]],
+		['D601', 'Stairs D', [736, 394, 18, 28], 'stairs'], ['E601', 'Stairs E', [692, 1147, 22, 11], 'stairs'],
 		['D659', 'Classroom', EAST.northWest], ['D658', 'Smart IoT lab', EAST.north, 'iot'], ['D611', 'Electrical', EAST.power, 'power'],
 		['D610', 'Server room', EAST.servers, 'servers'], ['D608', 'Toilets', EAST.wcA, 'wc'], ['D607', 'Toilets', EAST.wcB, 'wc'], ['D606', 'Cleaning', EAST.mop, 'mop'],
 		['D656', 'Storage', EAST.officeA, 'store'], ['D654', 'Staff office', EAST.officeC], ['D653', 'Staff office', EAST.officeD],
@@ -179,6 +182,7 @@ const PLANS = {
 		['E605', 'Storage', EAST.storeSouth, 'store'], ['E609', 'Cleaning', EAST.mopSouth, 'mop'], ['E602', 'Corridor', EAST.hallSouth],
 	],
 	7: [
+		['D701', 'Stairs D', [736, 394, 18, 28], 'stairs'], ['E701', 'Stairs E', [692, 1147, 22, 11], 'stairs'],
 		['D759', 'Classroom', EAST.northWest], ['D790', 'Storage', EAST.northTop, 'store'], ['D758', 'Classroom', EAST.north], ['D711', 'Electrical', EAST.power, 'power'],
 		['D710', 'Server room', EAST.servers, 'servers'], ['D708', 'Toilets', EAST.wcA, 'wc'], ['D707', 'Toilets', EAST.wcB, 'wc'], ['D706', 'Cleaning', EAST.mop, 'mop'],
 		['D756', 'Staff office', EAST.officeA], ['D755', 'Staff office', EAST.officeB], ['D754', 'Staff office', EAST.officeC], ['D753', 'Staff office', EAST.officeD],
@@ -190,9 +194,6 @@ const PLANS = {
 		['E708', 'Toilets', EAST.wcD, 'wc'], ['E705', 'Storage', EAST.storeSouth, 'store'], ['E709', 'Cleaning', EAST.mopSouth, 'mop'], ['E702', 'Corridor', EAST.hallSouth],
 	],
 };
-
-/** Stairwell D is in the same place on every plan ("PORRAS D"). */
-const STAIRS = [728, 400];
 
 function corners(shape) {
 	if (Array.isArray(shape[0])) return shape;
@@ -212,9 +213,9 @@ function inside(poly, x, z) {
 
 /** Rooms of a floor in metres, each with a walkable spot. Rooms the player cannot enter are left out. */
 export function roomsOf(floor, nav) {
-	return PLANS[floor].map(([no, name, shape, kind = 'plain']) => {
+	return PLANS[floor].map(([no, name, shape, kind = 'plain', label]) => {
 		const poly = corners(shape).map(p => toMetres(p));
-		const mid = poly.reduce((a, p) => ({x: a.x + p.x / poly.length, z: a.z + p.z / poly.length}), {x: 0, z: 0});
+		const mid = label ? toMetres(label) : poly.reduce((a, p) => ({x: a.x + p.x / poly.length, z: a.z + p.z / poly.length}), {x: 0, z: 0});
 		let spot = null;
 		let best = Infinity;
 		for (const i of nav.cells) {
@@ -226,9 +227,12 @@ export function roomsOf(floor, nav) {
 	}).filter(r => r.spot);
 }
 
-export function stairsOf(floor, nav) {
-	const p = toMetres(STAIRS);
-	return nav.point(nav.snap(p.x, p.z));
+/** Where each stairwell is entered, on the walkable grid. */
+export function stairsOf(wells, nav) {
+	return wells.map(({id, spot, out}) => {
+		const p = toMetres(spot);
+		return {id, yaw: out, ...nav.point(nav.snap(p.x, p.z))};
+	});
 }
 
 export {PLANS};
