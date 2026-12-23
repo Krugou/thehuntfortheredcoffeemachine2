@@ -70,6 +70,9 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 	for (const r of world.rooms) {
 		const [x, y] = at(r.mid.x, r.mid.z);
 		const color = KIND_COLORS[r.kind];
+		// Small rooms without a purpose keep their number to themselves, or the plan turns to soup.
+		const size = Math.sqrt(Math.abs(r.poly.reduce((a, p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return a + p.x * q.z - q.x * p.z; }, 0)) / 2) * s;
+		if (!color && r !== order && size < small * 2.3) continue;
 		g.fillStyle = r === order ? '#fff' : color ?? '#f6e7cf99';
 		font(color || r === order ? small * 1.1 : small * 0.85, 700);
 		g.fillText(r.no, x, y + small * 0.3);

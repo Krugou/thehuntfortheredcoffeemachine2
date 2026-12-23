@@ -250,6 +250,27 @@ const FURNITURE = {
 	}},
 };
 
+Object.assign(FURNITURE, {
+	desk: {w: 1.5, d: 1.25, h: 0.76, bits: 0xd9c9ae, cost: 220, build(b) {
+		b.box(0, 0.74, 0.36, 1.5, 0.04, 0.7, 0xd9c9ae);
+		for (const x of [-0.68, 0.68]) b.box(x, 0.36, 0.36, 0.05, 0.72, 0.6, 0x3d3a38);
+		b.box(0.1, 0.79, 0.3, 0.5, 0.03, 0.06, 0x222222); b.box(0.1, 0.98, 0.28, 0.56, 0.34, 0.03, 0x222222); b.glow(0.1, 0.98, 0.3, 0.5, 0.28, 0.01, 0x8fb4ff, 0.4 + b.r() * 0.3);
+		b.box(0, 0.46, 0.92, 0.46, 0.06, 0.44, 0x2f55c8); b.box(0, 0.75, 1.14, 0.44, 0.5, 0.05, 0x2f55c8); b.box(0, 0.22, 0.92, 0.06, 0.44, 0.06, 0x3d3a38); b.box(0, 0.03, 0.92, 0.46, 0.05, 0.46, 0x3d3a38);
+	}},
+	books: {w: 2, d: 0.6, h: 2, bits: 0xeee7da, cost: 340, build(b) {
+		b.box(0, 1, 0.3, 2, 2, 0.05, 0x5b2b14);
+		for (const x of [-0.99, 0.99]) b.box(x, 1, 0.3, 0.05, 2, 0.6, 0x5b2b14);
+		for (let i = 0; i < 5; i++) {
+			b.box(0, 0.08 + i * 0.4, 0.3, 1.96, 0.04, 0.58, 0x7a4b28);
+			for (const z of [0.15, 0.45]) for (let x = -0.86; x < 0.8; x += 0.24) if (b.r() < 0.85) { const h = 0.2 + b.r() * 0.1; b.box(x, 0.1 + i * 0.4 + h / 2, z, 0.2, h, 0.2, PALETTE[Math.floor(b.r() * 6)]); }
+		}
+	}},
+	locker: {w: 1.6, d: 0.5, h: 1.9, bits: 0x5c7f79, cost: 150, build(b) {
+		b.box(0, 0.95, 0.24, 1.6, 1.9, 0.48, 0x44625d);
+		for (let i = 0; i < 4; i++) { b.box(-0.6 + i * 0.4, 0.97, 0.49, 0.36, 1.78, 0.02, 0x5c7f79); b.box(-0.48 + i * 0.4, 1, 0.51, 0.03, 0.14, 0.03, 0x222222); }
+	}},
+});
+
 const SETS = {
 	servers: ['rack', 'rack', 'rack'], store: ['shelf', 'shelf', 'shelf', 'files'], pantry: ['vending', 'cooler', 'fridge'], wc: ['sinks', 'toilet', 'toilet'], mop: ['shelf'],
 	power: ['rack'], vr: ['rack', 'robots', 'plant'], iot: ['robots', 'rack', 'robots', 'plant'], rest: ['bunk', 'bunk', 'plant'], cameras: ['files', 'plant'],
@@ -257,6 +278,8 @@ const SETS = {
 
 function setOf(room) {
 	if (SETS[room.kind]) return SETS[room.kind];
+	if (/Changing/.test(room.name)) return ['locker', 'locker', 'locker', 'locker', 'locker'];
+	if (/Exhibition/.test(room.name)) return ['plant', 'cooler', 'plant'];
 	if (/office/i.test(room.name)) return ['files', 'plant'];
 	if (/lobby|hall/i.test(room.name)) return ['vending', 'plant', 'cooler', 'plant'];
 	if (/Meeting/i.test(room.name)) return ['cooler', 'plant', 'shelf'];
@@ -313,7 +336,8 @@ export class Dressing {
 		this.group = new THREE.Group();
 		this.colliders = new THREE.Group();
 		this.breakables = [];
-		this.taken = [];
+		// Windows and lift doors stay clear.
+		this.taken = [...(world.windows ?? []), ...world.cabs.map(c => ({p: c.origin, n: new THREE.Vector3(-1, 0, 0), w: 2.4}))];
 		this.neons = [];
 		this.fans = [];
 		this.batch = new Batch(rng);
@@ -400,6 +424,15 @@ export class Dressing {
 			const side = new THREE.Vector3(s.n.z, 0, -s.n.x);
 			const near = (x, z) => Math.abs((x - c.x) * side.x + (z - c.z) * side.z) < f.w / 2 + 0.3 && Math.abs((x - c.x) * s.n.x + (z - c.z) * s.n.z) < f.d / 2 + 0.3;
 			if (!this.world.nav.tryClose(near, c.x, c.z, 3)) continue;
+			this.stand(f, name, s);
+			return true;
+		}
+		return false;
+	}
+
+	/** Builds furniture with its back at s.p, facing s.n. */
+	stand(f, name, s) {
+			const c = s.p.clone().addScaledVector(s.n, f.d / 2);
 			this.taken.push(s);
 			this.batch.base.compose(s.p, new THREE.Quaternion().setFromAxisAngle(UP, s.yaw), new THREE.Vector3(1, 1, 1));
 			const {lists} = this.batch;
@@ -411,9 +444,32 @@ export class Dressing {
 			block.rotation.y = s.yaw;
 			this.colliders.add(block);
 			this.breakables.push({name, pos: c.clone().setY(f.h * 0.6), n: s.n, reach: Math.max(f.w, f.h) * 0.62, bits: f.bits, cost: f.cost, left: 3, parts});
-			return true;
+	}
+
+	/** Rows of desks or bookcases across the middle of a room, along its longest wall. */
+	rows(room, name, dx, dz, most) {
+		const f = FURNITURE[name];
+		let side = null;
+		let long = 0;
+		room.poly.forEach((a, i) => {
+			const b = room.poly[(i + 1) % room.poly.length];
+			const l = Math.hypot(b.x - a.x, b.z - a.z);
+			if (l > long) { long = l; side = new THREE.Vector3((b.x - a.x) / l, 0, (b.z - a.z) / l); }
+		});
+		const n = new THREE.Vector3(-side.z, 0, side.x);
+		const spots = [];
+		for (let i = -9; i <= 9; i++) for (let k = -9; k <= 9; k++) spots.push([i * dx, k * dz]);
+		let left = most;
+		for (const [u, v] of this.rng.shuffle(spots)) {
+			if (!left) return;
+			const c = new THREE.Vector3(room.mid.x, 0, room.mid.z).addScaledVector(side, u).addScaledVector(n, v);
+			const clear = [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].every(([a, b]) => { const x = c.x + (side.x * a * f.w + n.x * b * f.d) * 0.6; const z = c.z + (side.z * a * f.w + n.z * b * f.d) * 0.6; return room.has(x, z) && this.world.nav.isOpen(x, z); });
+			if (!clear || this.keep.some(k => Math.hypot(k.x - c.x, k.z - c.z) < 1.3 + f.w / 2)) continue;
+			const near = (x, z) => Math.abs((x - c.x) * side.x + (z - c.z) * side.z) < f.w / 2 + 0.3 && Math.abs((x - c.x) * n.x + (z - c.z) * n.z) < f.d / 2 + 0.3;
+			if (!this.world.nav.tryClose(near, c.x, c.z, 3)) continue;
+			this.stand(f, name, {p: c.clone().addScaledVector(n, -f.d / 2), n, w: f.w, yaw: Math.atan2(n.x, n.z)});
+			left--;
 		}
-		return false;
 	}
 
 	furnish(room, i) {
@@ -421,6 +477,11 @@ export class Dressing {
 		const big = room.cells.length > 60;
 		const set = setOf(room);
 		for (const name of big && !SETS[room.kind] ? [...set, ...set] : set) this.place(room, name);
+		if (this.world.traced?.ground) {
+			if (room.name === 'Library') this.rows(room, 'books', 3.2, 2.4, 22);
+			else if (/Classroom|studio|Media lab/i.test(room.name)) this.rows(room, 'desk', 2.6, 2.3, 16);
+			else if (/office|Exam|Meeting/i.test(room.name)) this.rows(room, 'desk', 2.6, 2.3, 3);
+		}
 		const teach = /Classroom|studio|lab/i.test(room.name);
 		if (teach) this.hang(room, whiteboard((i + Math.floor(rng() * BOARDS.length)) % BOARDS.length), 2.2, 1.1, 1.6);
 		if (/Meeting|Service|Recording/i.test(room.name)) this.hang(room, caseBoard(), 2.3, 1.33, 1.6);

@@ -6,17 +6,18 @@ import {loadModel} from './models.js';
 import {NavGrid} from './nav.js';
 import {slicePlan} from './plan.js';
 import {roomsOf, stairsOf} from './rooms.js';
+import {TRACED} from './traced.js';
 import {COLORS, makeRng} from './util.js';
+import {buildTraced} from './walls.js';
 
 const CEILING = 3.02;
-// solid: blocks movement. doors: split into single doors that can be kicked off their hinges.
+// Floors without a `floor` model are built from the traced floor plan. solid: blocks movement. doors: split into single doors that can be kicked off their hinges.
 export const FLOORS = {
 	2: {
-		floor: '2-floor', solid: ['2-walls', '2-lockers', '2-pillars', '2-outside', '2-chairs', '2-sofa', '2-desk'], doors: '2-doors',
-		spawn: [-22, -22.5, Math.PI], lift: {z: 0, step: 2.75}, music: 'Reflections', kitchen: null,
+		solid: ['2-lockers', '2-pillars', '2-chairs', '2-sofa', '2-desk'], spawn: [-22, -22.5, Math.PI], lift: {z: 0, step: 2.75}, music: 'Reflections', kitchen: null,
 	},
 	5: {
-		floor: '5-floor', solid: ['5-walls', '5-furniture'], spawn: [-3, -8, Math.PI / 2], lift: {z: 1.5, step: 2.5}, music: 'Waverer', kitchen: [-0.1, 0, -1.1],
+		solid: [], spawn: [-3, -8, Math.PI / 2], lift: {z: 0, step: 2.75}, music: 'Waverer', kitchen: [0, 0, 0],
 	},
 	6: {
 		floor: '6-floor', solid: ['6-walls', '6-desks'], doors: '6-doors', spawn: [-3, -8, Math.PI / 2], lift: {z: 0, step: 2.75}, music: 'AbandonedStreets',
@@ -149,7 +150,7 @@ export class World {
 		const def = FLOORS[id];
 		this.def = def;
 		this.openSky = openSky;
-		const names = [def.floor, ...def.solid];
+		const names = def.floor ? [def.floor, ...def.solid] : def.solid;
 		const [models, doorModel, button, kitchen] = await Promise.all([
 			Promise.all(names.map(loadModel)), def.doors && loadModel(def.doors), loadModel('button-up'), def.kitchen && loadModel('kitchen'),
 		]);
@@ -163,8 +164,14 @@ export class World {
 			});
 		};
 		models.forEach((m, i) => { tint(m, names[i]); this.group.add(m); });
-		const floorMeshes = meshesOf(models[0]);
-		const solids = models.slice(1).flatMap(meshesOf);
+		const solids = (def.floor ? models.slice(1) : models).flatMap(meshesOf);
+		this.traced = TRACED[id] && buildTraced(id);
+		if (this.traced) {
+			this.group.add(this.traced.group, ...this.traced.doors.map(d => d.mesh));
+			this.windows = this.traced.windows;
+			solids.push(this.traced.solid);
+		}
+		const floorMeshes = def.floor ? meshesOf(models[0]) : [this.traced.ground];
 
 		this.lifts = [];
 		this.buttonMats = [];
@@ -193,6 +200,9 @@ export class World {
 			tint(doorModel, def.doors);
 			this.doors = splitDoors(doorModel);
 			for (const d of this.doors) this.group.add(d.mesh);
+		}
+		if (this.traced) {
+			this.doors.push(...this.traced.doors);
 		}
 
 		this.setColliders(solids);
@@ -421,6 +431,7 @@ export class World {
 		this.group.removeFromParent();
 		this.colliderGeo?.dispose();
 		this.dressing?.dispose();
+		this.traced?.dispose();
 		for (const c of this.cabs) c.dispose();
 		for (const d of this.doors) d.mesh.geometry.dispose();
 	}

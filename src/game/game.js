@@ -24,8 +24,8 @@ const setRows = (el, rows) => el.replaceChildren(...rows.flatMap(row => row.map(
 })));
 
 const LEVELS = [
-	{id: 2, name: 'Floor 2', hp: 16, chairs: 5, mimics: 1, cups: 9},
-	{id: 5, name: 'Floor 5', hp: 24, chairs: 8, mimics: 2, cups: 9},
+	{id: 2, name: 'Floor 2', hp: 16, chairs: 9, mimics: 2, cups: 16, reach: 55},
+	{id: 5, name: 'Floor 5', hp: 24, chairs: 12, mimics: 3, cups: 16, reach: 75},
 	{id: 6, name: 'Floor 6', hp: 30, chairs: 11, mimics: 3, cups: 12},
 	{id: 7, name: 'Floor 7', hp: 36, chairs: 14, mimics: 3, cups: 13},
 	{id: 8, name: 'Floor ∞', boss: true},
@@ -392,7 +392,7 @@ export class Game {
 			this.scene.add(a.object);
 		};
 		// Positions are drawn synchronously so a seed always gives the same layout.
-		const jobs = [Machine.create(this, nav.random(rng, fromSpawn, 24), level.hp).then(a => { add(a); if (token === this.token) this.machine = a; })];
+		const jobs = [Machine.create(this, nav.random(rng, fromSpawn, 24, level.reach), level.hp).then(a => { add(a); if (token === this.token) this.machine = a; })];
 		const mimics = this.mutator === 'mimics' ? 8 : level.mimics;
 		for (let i = 0; i < mimics; i++) jobs.push(Mimic.create(this, nav.random(rng, fromSpawn, 12)).then(add));
 		for (let i = 0; i < level.chairs; i++) jobs.push(Chair.create(this, nav.random(rng, fromSpawn, 9)).then(add));

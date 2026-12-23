@@ -25,6 +25,7 @@ A keyboard and mouse are all you need.
 ## What is new
 
 - **A film noir case.** A tired detective narrates the hunt, chapter by chapter, and the machine talks back.
+- **The whole building.** Floors 2 and 5 are traced wall by wall from the drawings, with the library, changing rooms, digital studios and every office.
 - **Real floor plans.** The rooms have the numbers and names from the building's drawings. Press M for the plan of the floor you are on.
 - **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
 - **Stairwell D**, where the drawings put it: quicker than the lift, but the machine rolls beans at you.
