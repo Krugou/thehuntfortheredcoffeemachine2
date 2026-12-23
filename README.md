@@ -29,6 +29,9 @@ A keyboard and mouse are all you need.
 - **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
 - **Stairwell D**, where the drawings put it: quicker than the lift, but the machine rolls beans at you.
 - **Special rooms**: fuse boxes, server rooms, a VR lab, a rest room, break rooms and more each do something. Special blends are kept in storage rooms.
+- **Every room dressed for its job**: racks with blinking lights, toilets, bunks, bookshelves, neon, posters and whiteboards. Follow the painted lines from the lifts to the special rooms.
+- **A crime scene on every floor**, with coffee footprints that lead to where the machine started.
+- **Wreck the furniture**: it spills beans, and the bill is on the end screen.
 - **A side job on every floor**: deliver a coffee to a numbered room for 10 seconds off the clock.
 - **One resource.** Caffeine is your health, speed and ammo. Run out and you fall asleep. Go past 110 mg and the world slows down.
 - **The machine flees**, through doors if needed, and calls the office chairs for help.

@@ -113,6 +113,8 @@ export class Rooms {
 		this.tick -= dt;
 		if (this.tick > 0) return;
 		this.tick = 0.2;
+		const {scene} = this.world.dressing;
+		if (scene && flatDist(scene, p.pos) < 2.6) game.think('scene2');
 		this.here = this.rooms.find(r => r.has(p.pos.x, p.pos.z)) ?? null;
 		if (!this.here || this.visited.has(this.here.no)) return;
 		this.visited.add(this.here.no);
@@ -147,6 +149,7 @@ export class Rooms {
 		if (kind === 'power') {
 			if (game.mutator === 'blackout') {
 				game.ambient.intensity = 1.7;
+				this.world.dressing.lights(true);
 				if (game.scene.fog) game.scene.fog.density = 0.018;
 			} else this.power = 6;
 		}

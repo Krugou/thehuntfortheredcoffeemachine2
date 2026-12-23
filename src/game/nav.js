@@ -54,6 +54,53 @@ export class NavGrid {
 		}
 	}
 
+	/**
+	 * Closes the cells for which `inside` is true, near x,z. Refuses, and changes nothing,
+	 * when that would cut open cells within `reach` metres off from each other.
+	 */
+	tryClose(inside, x, z, reach) {
+		const r = Math.ceil(reach / CELL);
+		const at = this.index(x, z);
+		const cx = at % this.w;
+		const cz = (at / this.w) | 0;
+		const area = new Set();
+		const shut = [];
+		for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
+			if (cx + dx < 0 || cz + dz < 0 || cx + dx >= this.w || cz + dz >= this.h) continue;
+			const i = (cz + dz) * this.w + cx + dx;
+			if (!this.open[i]) continue;
+			area.add(i);
+			const p = this.point(i);
+			if (inside(p.x, p.z)) shut.push(i);
+		}
+		const groups = left => {
+			const id = new Map();
+			for (const s of left) {
+				if (id.has(s)) continue;
+				const stack = [s];
+				id.set(s, s);
+				while (stack.length) {
+					const i = stack.pop();
+					for (const n of [i - 1, i + 1, i - this.w, i + this.w]) if (left.has(n) && !id.has(n)) { id.set(n, s); stack.push(n); }
+				}
+			}
+			return id;
+		};
+		const before = groups(area);
+		const rest = new Set(area);
+		for (const i of shut) rest.delete(i);
+		const after = groups(rest);
+		const joined = new Map();
+		for (const i of rest) {
+			const g = before.get(i);
+			if (joined.has(g) && joined.get(g) !== after.get(i)) return false;
+			joined.set(g, after.get(i));
+		}
+		for (const i of shut) this.open[i] = 0;
+		if (shut.length) { const gone = new Set(shut); this.cells = this.cells.filter(i => !gone.has(i)); }
+		return true;
+	}
+
 	/** Nearest open cell; actors can be nudged slightly off the grid. */
 	snap(x, z) {
 		const i = this.index(x, z);

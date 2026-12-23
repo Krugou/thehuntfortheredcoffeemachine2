@@ -54,6 +54,8 @@ export const CASE = {
 	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
 	breakRoom: 'The doors opened on four. Five chairs, one cup, no names. They looked at me the way chairs do. I let the doors close.',
 	wc: 'Coffee goes in, the truth comes out. I washed my hands of it.',
+	wreck: 'It was beans all the way through. Somebody would send me a bill. Somebody always did.',
+	scene2: 'A chalk outline. A mug, face down. Wet footprints led away from it, and none led back.',
 	delivered: 'One coffee, delivered. The only honest work I did all night.',
 	won: 'The last drop fell. The machine went quiet. Somewhere far below, the morning shift was finding its keys.',
 	verdict: 'I drank it black. It tasted like the truth: hot, bitter, and gone too soon.',
@@ -71,3 +73,29 @@ export const ROOMS = {
 	rest: {name: 'Rest room', tip: 'A power nap: 125 mg, for 5 seconds of your time', line: 'I closed my eyes for five seconds. It was the best relationship I ever had.'},
 	mop: {name: 'Mop bucket', tip: 'All the fakes on this floor are cleaned up', line: 'I mopped the floor with the impostors. Somebody had to do the dirty work, and I had the bucket.'},
 };
+
+/** Office posters: headline, small print, picture, background. */
+export const POSTERS = [
+	['Wanted', 'One machine. Red. Armed with steam.', 'machine', 'cream'],
+	['Missing', 'My mug. No questions asked.', 'cup', 'cream'],
+	['Decaf kills', 'your will to live', 'cup', 'red'],
+	['It sees you', 'taking two biscuits', 'eye', 'dark'],
+	['Sit down', 'before they make you', 'chair', 'cream'],
+	['The big drip', 'Tonight, all floors', 'city', 'dark'],
+	['Farewell, my latte', 'In cinemas after midnight', 'city', 'red'],
+	['Trust no one', 'who drinks instant', 'eye', 'cream'],
+	['Employee of the month', 'For the ninth year running', 'machine', 'red'],
+	['Double espresso', 'He took it black. It took everything.', 'cup', 'dark'],
+	['Chairs have rights', 'Join the union. Bring wheels.', 'chair', 'red'],
+];
+
+export const BOARDS = [
+	['Lesson 1: motive', 'Who gains if the coffee runs out?', 'Tea. It is always tea.', 'Homework: suspect a friend'],
+	['Budget meeting', 'Coffee: 0 euros', 'Meetings about coffee: 40 000 euros', 'Any questions? No? Good.'],
+	['Timeline', '23:58 The last cup', '23:59 The light goes out', '00:05 It stands up'],
+	['Exam: noir studies', 'Describe rain in 200 words', 'Do not use the word "rain"', 'Smoking jackets are allowed'],
+	['Things we know', 'It is red', 'It is tall', 'It is not a printer (see floor 7)'],
+	['Group work', 'Good cop: Anna', 'Bad cop: also Anna', 'Coffee cop: nobody came back'],
+];
+
+export const NEON = [['Open all night', '#ff5a3c'], ['Coffee', '#ffb347'], ['Last drop', '#7fd4ff'], ['Hot and black', '#ff8fd0'], ['No decaf', '#6fdc8c'], ['Bar closed', '#c79bff']];

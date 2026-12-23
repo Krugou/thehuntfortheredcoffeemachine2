@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
+import {Dressing} from './dressing.js';
 import {Lift} from './lift.js';
 import {loadModel} from './models.js';
 import {NavGrid} from './nav.js';
 import {slicePlan} from './plan.js';
 import {roomsOf, stairsOf} from './rooms.js';
-import {COLORS} from './util.js';
+import {COLORS, makeRng} from './util.js';
 
 const CEILING = 3.02;
 // solid: blocks movement. doors: split into single doors that can be kicked off their hinges.
@@ -144,7 +145,7 @@ export class World {
 		this.ceiling = CEILING;
 	}
 
-	async load(id, {openSky = false} = {}) {
+	async load(id, {openSky = false, dark = false, seed = 'floor'} = {}) {
 		const def = FLOORS[id];
 		this.def = def;
 		this.openSky = openSky;
@@ -224,6 +225,9 @@ export class World {
 		this.cabs.forEach((c, i) => this.nav.addExit((x, z) => c.covers(x, z, 0.5), this.lifts[i]));
 		this.rooms = roomsOf(id, this.nav);
 		this.stairs = stairsOf(id, this.nav);
+		this.dressing = new Dressing(this, makeRng(`${seed}/${id}/dressing`), {dark, openSky});
+		this.colliderGeo.dispose();
+		this.setColliders([...solids, this.dressing.colliders]);
 		return this;
 	}
 
@@ -384,6 +388,7 @@ export class World {
 
 	update(dt, gravity) {
 		for (const c of this.cabs) c.update(dt);
+		this.dressing?.update(dt, this.calm);
 		for (const d of this.doors) {
 			if (d.state !== 'fly') continue;
 			d.t += dt;
@@ -415,6 +420,7 @@ export class World {
 	dispose() {
 		this.group.removeFromParent();
 		this.colliderGeo?.dispose();
+		this.dressing?.dispose();
 		for (const c of this.cabs) c.dispose();
 		for (const d of this.doors) d.mesh.geometry.dispose();
 	}

@@ -28,6 +28,7 @@ Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
 - `src/game/nav.js`: walkable grid and pathfinding. Everything is placed on this grid, so it is always reachable
 - `src/game/rooms.js`: room numbers, names and shapes, read from the original's floor plan drawings
 - `src/game/specials.js`: what the special rooms do, the side job, room signs. `plan.js`: draws the floor plan
+- `src/game/dressing.js`: floors, furniture, posters, neon, crime scene and guide lines for each room, drawn in code and placed from the seed. `Nav.tryClose` refuses furniture that would cut off part of a floor
 - `src/game/lift.js`, `transit.js`: the lift cab, the ride between floors, and stairwell D
 - `src/game/actors.js`, `boss.js`: the machine, mimics, chairs and the final boss
 - `src/game/player.js`, `input.js`: movement; keyboard and mouse, touch, gamepad and WebXR

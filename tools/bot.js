@@ -13,7 +13,7 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 	const old = {x: 0, z: 0};
 	for (let i = 0; i < maxSeconds * 60; i++) {
 		if (game.state === until) break;
-		if (game.state !== 'play') { await wait(100); continue; }
+		if (game.state !== 'play' || game.asleep) { await wait(100); continue; } // a nap ends in real time
 		if (level !== game.levelIndex) {
 			level = game.levelIndex;
 			log.push(`${game.time.toFixed(1)}s start ${level} ${game.mutator} caffeine ${p.caffeine | 0} naps ${game.naps}`);
@@ -48,7 +48,7 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 			}
 		} else {
 			const nav = game.world.nav;
-			const foe = game.actors.filter(a => a !== game.machine && a.state !== 'sit' && a.pos.distanceTo(p.pos) < 5 && a.rig === undefined)[0];
+			const foe = game.actors.filter(a => a !== game.machine && a.state !== 'sit' && a.pos.distanceTo(p.pos) < 5 && a.rig === undefined && game.world.canSee(p.eye, a.pos.clone().setY(0.6)))[0];
 			const m = game.machine;
 			const eye = m.pos.clone().setY(0.9);
 			if (foe) { face(foe.pos.x, foe.pos.z, 0.5); p.firing = true; p.move.y = -0.5; }

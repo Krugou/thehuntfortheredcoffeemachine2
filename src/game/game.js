@@ -207,6 +207,7 @@ export class Game {
 		this.orders = 0;
 		this.roomsSeen = 0;
 		this.beansBurst = 0;
+		this.damage = 0;
 		this.interlude = null;
 		this.paths = [];
 		this.finished = false;
@@ -261,7 +262,7 @@ export class Game {
 	async build(index) {
 		const level = LEVELS[index];
 		const world = new World();
-		return level.boss ? world.loadArena() : world.load(level.id, {openSky: this.plan[index] === 'moon'});
+		return level.boss ? world.loadArena() : world.load(level.id, {openSky: this.plan[index] === 'moon', dark: this.plan[index] === 'blackout', seed: this.seed});
 	}
 
 	/** Starts on a floor from its chapter card. Later floors are reached by lift or stairs. */
@@ -405,6 +406,7 @@ export class Game {
 		}
 		this.rooms = new Rooms(this, this.world, extra);
 		await Promise.all(jobs);
+		if (token === this.token) this.world.dressing.tracks(this.machine.pos);
 		if (this.mutator !== 'flood' || token !== this.token) return;
 		const size = this.world.bounds.getSize(new THREE.Vector3());
 		const mid = this.world.bounds.getCenter(new THREE.Vector3());
@@ -610,7 +612,7 @@ export class Game {
 		$('endtime').textContent = time;
 		setRows($('stats'), [
 			['Hunt', this.seed], ['Accuracy', `${this.fired ? Math.min(100, Math.round((this.landed / this.fired) * 100)) : 0}%`],
-			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Rooms searched', this.roomsSeen], ['Naps at work', this.naps],
+			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Rooms searched', this.roomsSeen], ['Property damage', `${this.damage.toLocaleString('en')} euros`], ['Naps at work', this.naps],
 		]);
 		const scores = storage.get('scores', []);
 		const record = !scores.length || this.time < scores[0].time;
@@ -820,6 +822,7 @@ export class Game {
 			if (a.dead) a.object.removeFromParent();
 			return !a.dead;
 		});
+		this.world.calm = p.calm;
 		this.world.update(dt, 12 * this.gravityScale);
 		this.fx.update(dt);
 		this.updateMutator(real);
@@ -834,7 +837,8 @@ export class Game {
 		const {cabs, stairs} = this.world;
 		if (!this.cleared) {
 			// The doors shut behind you, never on you.
-			for (const c of cabs) if (c.target && !c.gone && !c.contains(p.pos, -0.6) && Math.hypot(c.origin.x - p.pos.x, c.origin.z - p.pos.z) > 1.7) c.target = 0;
+			for (const c of cabs) if (!c.gone && c.contains(p.pos, 0)) c.target = 1; // Stepped back in while they closed.
+			else if (c.target && !c.gone && !c.contains(p.pos, -0.6) && Math.hypot(c.origin.x - p.pos.x, c.origin.z - p.pos.z) > 1.7) c.target = 0;
 			return;
 		}
 		const cab = cabs.findIndex(c => c.contains(p.pos));
@@ -868,6 +872,7 @@ export class Game {
 				this.marker = 0.12;
 			} else if (hit) {
 				audio.splat();
+				this.world.dressing?.hit(hit.point, this);
 				this.fx.splat(hit.point, hit.normal);
 				this.fx.emit(hit.point, {count: 5, color: 0x6b3516, speed: 2.5});
 			}
