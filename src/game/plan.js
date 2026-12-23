@@ -25,7 +25,7 @@ export function slicePlan(positions, y = 1.4) {
 }
 
 /** Draws a floor plan. The building is long and thin, so it lies on its side: lifts and rooms keep their real places. */
-export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, machine = null, order = null, cleared = false, visited = null} = {}) {
+export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, machine = null, order = null, cleared = false, clues = [], visited = null} = {}) {
 	const g = canvas.getContext('2d');
 	const W = canvas.width;
 	const H = canvas.height;
@@ -86,6 +86,7 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 		font(small * 1.1, 700);
 		g.fillText(label, x, y - W / 90);
 	};
+	for (const c of clues) spot(c, '#fff3b0', '?');
 	if (cleared) {
 		spot(world.lifts[1], '#4dff88', 'Lifts');
 		for (const s of world.stairs) spot(s, '#ffb347', `Stairs ${s.id}`);

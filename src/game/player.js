@@ -22,6 +22,10 @@ export class Player {
 		this.bob = 0;
 		this.recoil = 0;
 		this.shake = 0;
+		this.diving = 0; // seconds of the dive left
+		this.rest = 0;
+		this.low = 0;
+		this.lean = 0;
 		this.keys = new Set();
 		this.move = {x: 0, y: 0};
 		this.firing = false;
@@ -109,6 +113,7 @@ export class Player {
 	teleport(pos, yaw) {
 		this.pos.copy(pos);
 		this.vel.set(0, 0, 0);
+		this.diving = 0;
 		this.yaw = yaw;
 		this.pitch = 0;
 		this.syncRig();
@@ -121,7 +126,34 @@ export class Player {
 		audio.jump();
 	}
 
+	/** A leap in slow motion, the way you are moving. Nothing can hurt you until you land. */
+	dive(game) {
+		if (!this.grounded || this.asleep || this.diving > 0 || this.rest > 0 || game.asleep || game.finished || this.caffeine < 12) return;
+		const k = this.keys;
+		const has = (...codes) => codes.some(c => k.has(c));
+		const mx = this.move.x + (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
+		let my = this.move.y + (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0);
+		if (Math.hypot(mx, my) < 0.2) my = 1;
+		const l = Math.hypot(mx, my);
+		let {yaw} = this;
+		if (this.xr) { this.camera.getWorldDirection(fwd); yaw = Math.atan2(-fwd.x, -fwd.z); }
+		this.vel.set(((mx * Math.cos(yaw) - my * Math.sin(yaw)) / l) * 9.5, 4.6, ((-mx * Math.sin(yaw) - my * Math.cos(yaw)) / l) * 9.5);
+		this.lean = mx / l;
+		this.grounded = false;
+		this.diving = 1.3;
+		this.caffeine -= 6;
+		audio.dive();
+		game.think('dive');
+	}
+
 	update(dt, game) {
+		this.rest -= dt;
+		if (this.diving > 0) {
+			this.diving -= dt;
+			if (this.grounded && this.diving < 1.1) this.diving = 0;
+			if (this.diving <= 0) { this.diving = 0; this.rest = 0.35; }
+			dt *= 0.62; // you are slowed down too, only less than everybody else
+		}
 		let mx = this.move.x;
 		let my = this.move.y;
 		const k = this.keys;
@@ -144,8 +176,10 @@ export class Player {
 		const wx = (mx * cos - my * sin) * speed;
 		const wz = (-mx * sin - my * cos) * speed;
 		const grip = this.grounded ? 14 : game.gravityScale < 0.6 ? 2.2 : 4;
-		this.vel.x = damp(this.vel.x, wx, grip, dt);
-		this.vel.z = damp(this.vel.z, wz, grip, dt);
+		if (!this.diving) {
+			this.vel.x = damp(this.vel.x, wx, grip, dt);
+			this.vel.z = damp(this.vel.z, wz, grip, dt);
+		}
 
 		// Short Macchiato: grow back only where there is headroom.
 		const small = game.blend === 'short';
@@ -164,7 +198,7 @@ export class Player {
 			// Indoors the floor plan is the edge of the universe.
 			if (!game.world.radius && !game.world.hasFloor(this.pos.x, this.pos.z)) { this.pos.x = px; this.pos.z = pz; }
 		}
-		if (game.world.kickDoors(this.pos, 1.2)) { audio.door(); this.shake = Math.max(this.shake, 0.25); }
+		if (game.world.kickDoors(this.pos, 1.2, 1.15, true)) { audio.door(); this.shake = Math.max(this.shake, 0.25); }
 
 		const moving = Math.hypot(this.vel.x, this.vel.z);
 		this.bob += moving * dt * 1.6;
@@ -175,11 +209,12 @@ export class Player {
 			const cam = this.camera;
 			const calm = this.calm ? 0 : 1;
 			const jitter = calm * (Math.max(0, this.caffeine - 110) / 40) * 0.004;
-			cam.position.y = EYE + (this.grounded ? Math.sin(this.bob * 2) * 0.03 * calm * Math.min(moving / 5, 1) : 0);
+			this.low = damp(this.low, this.diving ? 1 : 0, 9, dt);
+			cam.position.y = EYE - this.low * 0.55 + (this.grounded ? Math.sin(this.bob * 2) * 0.03 * calm * Math.min(moving / 5, 1) : 0);
 			cam.rotation.set(
 				this.pitch + (Math.random() - 0.5) * (jitter + this.shake * 0.05 * calm),
 				0,
-				calm * ((game.blend === 'irish' ? Math.sin(game.clock * 1.3) * 0.09 : 0) + (Math.random() - 0.5) * this.shake * 0.04 - mx * 0.012), 'YXZ');
+				calm * ((game.blend === 'irish' ? Math.sin(game.clock * 1.3) * 0.09 : 0) + (Math.random() - 0.5) * this.shake * 0.04 - mx * 0.012 - this.low * this.lean * 0.3), 'YXZ');
 			this.hands.position.set(Math.sin(this.bob) * 0.012, Math.abs(Math.cos(this.bob)) * 0.012, this.recoil * 0.07);
 			this.gun.rotation.x = this.recoil * 0.35;
 		}

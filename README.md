@@ -18,6 +18,7 @@ A keyboard and mouse are all you need.
 | Look | Mouse | Right thumb | Head, right stick turns | Right stick |
 | Shoot | Left button | Fire | Right trigger | Right trigger |
 | Jump | Space | Jump | Right grip or A | A |
+| Dive in slow motion | Q or middle button | Dive | Left grip | B |
 | Sniff out the way | E or right button | Sniff | Left trigger | X |
 | Floor plan | M or Tab | Plan | | Select |
 | Pause | Esc or P | II | | |
@@ -30,6 +31,9 @@ A keyboard and mouse are all you need.
 - **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
 - **Stairwells D and E**, where the drawings put them: quicker than the lift, but the machine rolls beans at you. You come out of the same stairwell upstairs.
 - **The roof**: floor 6 has a door out into the rain, and the ventilation room stands out there with its fan control.
+- **Twelve clues**, three on each floor, marked with a question mark on the plan. Together they tell who did it.
+- **Slow-motion dives**: leap past a chair while the world crawls. Nothing hurts you in the air.
+- **Doors are weapons**: kick one into whoever stands behind it.
 - **Special rooms**: fuse boxes, server rooms, a VR lab, a rest room, break rooms and more each do something. Special blends are kept in storage rooms.
 - **Every room dressed for its job**: racks with blinking lights, toilets, bunks, bookshelves, neon, posters and whiteboards. Follow the painted lines from the lifts to the special rooms.
 - **A crime scene on every floor**, with coffee footprints that lead to where the machine started.

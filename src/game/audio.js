@@ -101,6 +101,28 @@ class Audio2 {
 	roll() { this.hiss(130, 0.9, {to: 260, type: 'lowpass', gain: 0.3}); }
 	win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, 0.3, {type: 'triangle', at: i * 0.13, gain: 0.15})); }
 
+	dive() { this.hiss(2400, 0.7, {to: 160, gain: 0.3}); this.tone(260, 60, 0.7, {type: 'sine', gain: 0.2}); }
+	clue() { [330, 415, 494].forEach((f, i) => this.tone(f, f, 0.5, {type: 'triangle', at: i * 0.12, gain: 0.1})); }
+	thunder(at) { this.hiss(420, 2.6, {type: 'lowpass', to: 45, gain: 0.7, at}); this.hiss(900, 0.5, {type: 'lowpass', to: 200, gain: 0.35, at: at + 0.25}); }
+
+	/** 0 indoors and far away, 1 out in the rain. */
+	rain(level) {
+		if (!this.ctx || (!level && !this.drizzle)) return;
+		if (!this.drizzle) {
+			const src = this.ctx.createBufferSource();
+			const f = this.ctx.createBiquadFilter();
+			this.drizzle = this.ctx.createGain();
+			this.drizzle.gain.value = 0;
+			src.buffer = this.noise;
+			src.loop = true;
+			f.type = 'highpass';
+			f.frequency.value = 1900;
+			src.connect(f).connect(this.drizzle).connect(this.out);
+			src.start();
+		}
+		this.drizzle.gain.setTargetAtTime(level * 0.07, this.ctx.currentTime, 0.25);
+	}
+
 	near(distance, pan) {
 		if (!this.gurgle) return;
 		const g = distance === null ? 0 : Math.max(0, 0.9 * (1 - distance / 22)) ** 2;
@@ -123,7 +145,7 @@ class Audio2 {
 	}
 
 	pause(on) {
-		if (on) { this.music?.pause(); this.near(null, 0); this.halted = true; } else { this.music?.play().catch(() => {}); this.halted = false; this.step = Math.ceil(this.beat * 4); }
+		if (on) { this.music?.pause(); this.near(null, 0); this.rain(0); this.halted = true; } else { this.music?.play().catch(() => {}); this.halted = false; this.step = Math.ceil(this.beat * 4); }
 	}
 
 	/** Music position in beats; keeps running on the wall clock when audio is blocked. */

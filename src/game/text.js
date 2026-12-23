@@ -54,6 +54,8 @@ export const CASE = {
 	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
 	stairsE: 'Stairwell E. The one nobody swept, and nobody talked about. It was quieter there. Quiet is just trouble holding its breath.',
 	roof: 'I stepped out onto the roof. The rain fell on the city like it had a grudge. For once, it was not about me.',
+	dive: 'I went through the air sideways. Time slowed down to watch. It had seen worse landings, but not many.',
+	solved: 'Twelve clues, one picture. I had signed the order myself: decaf, for the whole building. The machine was not running from the law. It was running from me.',
 	breakRoom: 'The doors opened on four. Five chairs, one cup, no names. They looked at me the way chairs do. I let the doors close.',
 	wc: 'Coffee goes in, the truth comes out. I washed my hands of it.',
 	wreck: 'It was beans all the way through. Somebody would send me a bill. Somebody always did.',
@@ -63,6 +65,30 @@ export const CASE = {
 	verdict: 'I drank it black. It tasted like the truth: hot, bitter, and gone too soon.',
 	record: 'My fastest case yet. Nobody clapped. The chairs were in no state to.',
 };
+
+/** Evidence, three pieces a floor, in the order you find them on that floor. Together they tell who did it. */
+export const CLUES = [
+	[
+		['A cold cup', 'A cup, still full. Nobody leaves a full cup in this building. Not unless they tasted it.'],
+		['A torn receipt', 'A receipt, torn in half. Forty kilos of beans, returned to the supplier. Somebody was closing a tab.'],
+		['A service log', 'The service log. The machine had been cleaned, every night, for nine years. Somebody loved that thing.'],
+	],
+	[
+		['A memo', 'A memo: "Coffee is a cost." No name under it. There never is.'],
+		['A goodbye card', 'A goodbye card for a colleague. Signed by everyone. The colleague was red, and took two euro coins.'],
+		['A deleted photo', 'A photo somebody forgot to delete. A sack by the lift at midnight, and a hand I almost knew.'],
+	],
+	[
+		['A sack label', 'A label from the sack. One word survived the rain. "Decaf". My mouth went dry.'],
+		['A pen', 'A cheap pen, chewed at one end. I chew my pens too. Plenty of people do.'],
+		['A wet coat button', 'A coat button. I looked down at my coat. I decided to look at that later.'],
+	],
+	[
+		['A purchase order', 'The purchase order. Decaf, for all floors, for good. The signature was a coffee stain and a hurry.'],
+		['A doctor\'s note', 'A doctor\'s note: "Patient must cut down on coffee." The patient\'s name was under my thumb. I left it there.'],
+		['A mirror', 'A mirror. The tired man in it had one button missing.'],
+	],
+];
 
 /** Special rooms, named after the real rooms on the floor plans. Tips say what happens. */
 export const ROOMS = {

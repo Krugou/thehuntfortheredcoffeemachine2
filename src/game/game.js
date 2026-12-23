@@ -152,7 +152,7 @@ export class Game {
 			: this.seed === todaySeed() ? `Today's hunt, ${this.seed}. Everyone gets the same one.` : `Hunt ${this.seed}`;
 		setRows($('controls'), document.body.classList.contains('touching')
 			? [['Left thumb', 'move'], ['Right thumb', 'look'], ['Sniff', 'show the way']]
-			: [['WASD', 'move'], ['Mouse', 'look and shoot'], ['Space', 'jump'], ['E', 'sniff out the way'], ['M', 'floor plan'], ['Shift', 'walk'], ['Esc', 'pause']]);
+			: [['WASD', 'move'], ['Mouse', 'look and shoot'], ['Space', 'jump'], ['Q', 'dive in slow motion'], ['E', 'sniff out the way'], ['M', 'floor plan'], ['Shift', 'walk'], ['Esc', 'pause']]);
 		if (this.ready) $('start').textContent = document.body.classList.contains('touching') ? 'Play with touch' : 'Play with keyboard and mouse';
 		const scores = storage.get('scores', []);
 		$('scores').replaceChildren(...(scores.length ? scores : [null]).slice(0, 5).map(s => {
@@ -211,6 +211,7 @@ export class Game {
 		this.landed = 0;
 		this.chairs = 0;
 		this.orders = 0;
+		this.clues = 0;
 		this.roomsSeen = 0;
 		this.beansBurst = 0;
 		this.damage = 0;
@@ -234,6 +235,7 @@ export class Game {
 		audio.halted = false;
 		audio.play(null);
 		audio.near(null, 0);
+		audio.rain(0);
 		this.hush();
 	}
 
@@ -385,6 +387,7 @@ export class Game {
 		this.ambient.color.set(l.a);
 		this.ambient.groundColor.set(l.b);
 		this.ambient.intensity = l.ambient;
+		this.flashNow = 0;
 		this.torchPower = l.torch;
 	}
 
@@ -523,7 +526,7 @@ export class Game {
 		this.mapTick = 0.12;
 		const {rooms} = this;
 		drawPlan($('map'), this.world, {
-			title: this.level.name, player: this.player, cleared: this.cleared, visited: rooms.visited,
+			title: this.level.name, player: this.player, cleared: this.cleared, clues: rooms.clues, visited: rooms.visited,
 			order: rooms.delivered ? null : rooms.order, machine: rooms.seesMachine && !this.machine.dead ? this.machine.pos : null,
 		});
 	}
@@ -547,7 +550,7 @@ export class Game {
 	}
 
 	hurtPlayer(n, from) {
-		if (this.safe > 0 || this.state !== 'play' || this.asleep || this.finished) return;
+		if (this.safe > 0 || this.player.diving || this.state !== 'play' || this.asleep || this.finished) return;
 		this.safe = 0.5;
 		this.hurt = 1;
 		const p = this.player;
@@ -619,7 +622,7 @@ export class Game {
 		$('endtime').textContent = time;
 		setRows($('stats'), [
 			['Hunt', this.seed], ['Accuracy', `${this.fired ? Math.min(100, Math.round((this.landed / this.fired) * 100)) : 0}%`],
-			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Rooms searched', this.roomsSeen], ['Property damage', `${this.damage.toLocaleString('en')} euros`], ['Naps at work', this.naps],
+			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Clues found', `${this.clues} of 12`], ['Rooms searched', this.roomsSeen], ['Property damage', `${this.damage.toLocaleString('en')} euros`], ['Naps at work', this.naps],
 		]);
 		const scores = storage.get('scores', []);
 		const record = !scores.length || this.time < scores[0].time;
@@ -783,7 +786,7 @@ export class Game {
 		const p = this.player;
 		// Over 110 mg the world slows down, but you do not.
 		const wired = p.caffeine > 110;
-		this.slowmo = damp(this.slowmo, wired ? 0.5 : 1, 6, real);
+		this.slowmo = damp(this.slowmo, p.diving ? 0.25 : wired ? 0.5 : 1, p.diving ? 16 : 6, real);
 		const dt = real * this.slowmo;
 		this.clock += real;
 		this.cooldown = (this.cooldown ?? 0) - real;
@@ -833,6 +836,8 @@ export class Game {
 		this.world.update(dt, 12 * this.gravityScale);
 		this.fx.update(dt);
 		this.updateMutator(real);
+		this.doorHits();
+		this.weather();
 		if (!this.interlude) this.rooms?.update(real);
 		if (p.caffeine <= 0) {
 			p.caffeine = 0;
@@ -854,6 +859,33 @@ export class Game {
 			const well = stairs.find(s => flatDist(s, p.pos) < 0.9);
 			if (well) this.interlude = new Climb(this, this.levelIndex + 1, well.id);
 		}
+	}
+
+	/** A door you kicked in hits whoever stood behind it. */
+	doorHits() {
+		for (const d of this.world.doors) {
+			if (d.state !== 'fly' || !d.weapon || d.t > 0.7) continue;
+			const at = d.mesh.position;
+			const a = this.actors.find(o => !o.dead && o.damage && o !== d.last && flatDist(o.pos, at) < 1.15 && Math.abs(o.pos.y + 0.8 - at.y) < 1.4);
+			if (!a) continue;
+			d.last = a;
+			audio.hit(true);
+			this.fx.emit(at, {count: 16, color: 0x7a4b28, speed: 5, size: 0.09});
+			a.damage(3, d.vel);
+			this.marker = 0.12;
+		}
+	}
+
+	/** Rain and lightning by the roof of floor 6. */
+	weather() {
+		const {roof} = this.world;
+		const level = roof?.rainAt(this.player.pos.x, this.player.pos.z) ?? 0;
+		audio.rain(level);
+		if (roof?.struck) { roof.struck = false; if (level) audio.thunder(0.3 + Math.random() * 1.2); }
+		// Added on top of whatever light the floor has, and taken away again.
+		const flash = level === 1 && !this.player.calm ? roof.flash * 2.2 : 0;
+		this.ambient.intensity += flash - (this.flashNow ?? 0);
+		this.flashNow = flash;
 	}
 
 	celebrate(dt) {

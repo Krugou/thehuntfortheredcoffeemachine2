@@ -74,13 +74,14 @@ ol { margin: 0; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
 #touch button { position: fixed; padding: 0; border-radius: 50%; background: #1b0f0a80; border-width: 2px; touch-action: none; font-size: 1rem; }
 #t-fire { right: 20px; bottom: 84px; width: 88px; height: 88px; }
 #t-jump { right: 120px; bottom: 64px; width: 68px; height: 68px; }
+#t-dive { right: 116px; bottom: 146px; width: 60px; height: 60px; }
 #t-sniff { right: 40px; bottom: 184px; width: 60px; height: 60px; }
 #t-pause { right: 12px; top: 58px; width: 44px; height: 44px; }
 #t-map { right: 66px; top: 58px; width: 44px; height: 44px; font-size: .85rem; }
 #stick { position: fixed; width: 110px; height: 110px; margin: -55px; border: 2px solid #f6e7cf90; border-radius: 50%; display: none; pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #f6e7cfb0; }
-.touching #caffeine { bottom: auto; top: 5.2rem; }
-.touching #blend { inset: 8.8rem auto auto 1.4rem; text-align: left; }
+.touching #caffeine { bottom: auto; top: 7rem; }
+.touching #blend { inset: 10.6rem auto auto 1.4rem; text-align: left; }
 .touching #nose { bottom: .8rem; }
 .touching #subtitle { bottom: 4.2rem; font-size: 1.1rem; }
 
@@ -116,7 +117,7 @@ input { accent-color: var(--ink); }
 	#clock { font-size: 1.3rem; }
 	#floor { font-size: 1.1rem; }
 	#target { top: 4rem; width: 60vw; }
-	.touching #caffeine { top: 7rem; }
-	.touching #blend { top: 10.6rem; }
+	.touching #caffeine { top: 8.8rem; }
+	.touching #blend { top: 12.4rem; }
 }
 @media (prefers-reduced-motion: reduce) { #lift .doors { animation: none; } }

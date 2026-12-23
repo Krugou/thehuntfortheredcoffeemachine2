@@ -401,13 +401,14 @@ export class World {
 	}
 
 	/** Kicks any shut door near a position. Returns how many flew off. */
-	kickDoors(pos, power = 1, reach = 1.15) {
+	kickDoors(pos, power = 1, reach = 1.15, weapon = false) {
 		let n = 0;
 		for (const d of this.doors) {
 			if (d.state !== 'shut') continue;
 			const p = d.mesh.position;
 			if (Math.hypot(p.x - pos.x, p.z - pos.z) > reach || Math.abs(p.y - pos.y - 1) > 2) continue;
 			d.state = 'fly';
+			d.weapon = weapon;
 			const dir = v1.set(p.x - pos.x, 0, p.z - pos.z).normalize();
 			d.vel.set(dir.x * 7 * power, 2.5, dir.z * 7 * power);
 			d.spin.set(dir.z * 5, Math.random() * 3 - 1.5, -dir.x * 5);

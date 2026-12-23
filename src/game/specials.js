@@ -3,8 +3,8 @@ import {Chair, Mimic} from './actors.js';
 import {audio} from './audio.js';
 import {loadModel, normalise} from './models.js';
 import {KIND_COLORS, textTexture} from './plan.js';
-import {ROOMS} from './text.js';
-import {COLORS, damp, flatDist} from './util.js';
+import {CASE, CLUES, ROOMS} from './text.js';
+import {COLORS, damp, flatDist, makeRng} from './util.js';
 
 const PROPS = {
 	power: g => { part(g, [0.34, 0.5, 0.14], 0x4a4540, 0); part(g, [0.06, 0.26, 0.08], COLORS.red, 0.12, 0.1).rotation.x = 0.6; },
@@ -69,12 +69,53 @@ export class Rooms {
 			this.table.position.set(this.order.spot.x, 0, this.order.spot.z);
 			this.group.add(this.table);
 		}
+		this.hideClues(home);
 		// Shows the machine through walls.
 		this.marker = new THREE.Mesh(new THREE.OctahedronGeometry(0.42), new THREE.MeshBasicMaterial({color: 0xff3b22, depthTest: false, transparent: true, opacity: 0.85, fog: false, wireframe: true}));
 		this.marker.renderOrder = 50;
 		this.marker.visible = false;
 		this.group.add(this.marker);
 		world.group.add(this.group);
+	}
+
+	/** Three pieces of evidence in three rooms, well apart. They have their own dice, so they do not move anything else. */
+	hideClues(home) {
+		const rng = makeRng(`${this.game.seed}/${this.game.level.id}/clues`);
+		const {nav} = this.world;
+		this.clues = [];
+		const rooms = rng.shuffle(this.rooms.filter(r => r !== this.order && !PROPS[r.kind] && r.kind !== 'stairs' && r.kind !== 'store' && nav.distance(home, r.spot.x, r.spot.z) > 8));
+		for (const apart of [22, 10, 0]) for (const r of rooms) {
+			if (this.clues.length === 3) return;
+			if (this.clues.some(c => c.room === r || flatDist(c, r.spot) < apart)) continue;
+			const object = new THREE.Group();
+			const bag = new THREE.Group();
+			bag.position.y = 1;
+			bag.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.05), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.5})));
+			part(bag, [0.36, 0.07, 0.07], COLORS.red, 0.2);
+			part(bag, [0.16, 0.2, 0.03], 0x3a2418, -0.05);
+			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.8, 16, 1, true), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false}));
+			beam.position.y = 1.4;
+			object.add(bag, beam, this.sign('Clue', '#fff3b0', 1.6));
+			object.position.set(r.spot.x, 0, r.spot.z);
+			this.group.add(object);
+			this.clues.push({room: r, x: r.spot.x, z: r.spot.z, object, bag});
+		}
+	}
+
+	collect(clue) {
+		const {game} = this;
+		this.clues = this.clues.filter(c => c !== clue);
+		clue.object.visible = false;
+		const [name, line] = CLUES[game.levelIndex][2 - this.clues.length] ?? CLUES[game.levelIndex][2];
+		game.clues++;
+		game.player.caffeine += 10;
+		audio.clue();
+		game.hush();
+		game.narrate(line);
+		if (!this.clues.length) this.cams = Math.max(this.cams, 25);
+		game.banner(name, this.clues.length ? `Clue ${game.clues} of 12. ${this.clues.length} more on this floor` : game.cleared ? 'That was the last clue on this floor' : 'The last clue on this floor. You can see the machine for 25 seconds');
+		if (game.clues === 12) game.narrate(CASE.solved);
+		game.fx.emit(new THREE.Vector3(clue.x, 1, clue.z), {count: 20, color: 0xfff3b0, speed: 3});
 	}
 
 	plane(tex, w, h, opacity) {
@@ -105,6 +146,10 @@ export class Rooms {
 			if (a.used) continue;
 			a.body.rotation.y = this.t * 0.9;
 			if (p.pos.y < 1.2 && flatDist(a.object.position, p.pos) < 1) this.use(a);
+		}
+		for (const c of this.clues) {
+			c.bag.rotation.y = this.t * 1.3;
+			if (flatDist(c, p.pos) < 1.1 && p.pos.y < 1.4) this.collect(c);
 		}
 		if (this.order && !this.delivered && flatDist(this.order.spot, p.pos) < 1.1) this.deliver();
 		const m = game.machine;

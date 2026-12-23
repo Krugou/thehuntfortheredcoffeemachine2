@@ -51,6 +51,9 @@ function canvas(w, h, draw) {
 export class Roof {
 	constructor({openSky = false} = {}) {
 		this.t = 0;
+		this.flash = 0;
+		this.strike = 6;
+		this.exits = [[662, 446], [180, 460], [368, 530]].map(toMetres);
 		this.group = new THREE.Group();
 		this.spinners = [];
 		this.poly = ROOF.map(toMetres);
@@ -218,12 +221,21 @@ export class Roof {
 		this.group.add(this.rain);
 	}
 
+	/** How loud the rain is at a point: full outside, faint within a few metres of a way out. */
+	rainAt(x, z) {
+		if (!this.rain) return 0;
+		if (this.outdoors(x, z)) return 1;
+		return Math.max(...this.exits.map(p => 0.4 * (1 - Math.hypot(p.x - x, p.z - z) / 8)), 0);
+	}
+
 	/** Under the open sky, so neither in the building nor in the ventilation room. */
 	outdoors(x, z) { return inside(this.poly, x, z) && !inside(this.shed, x, z); }
 
 	update(dt, calm) {
 		this.t += dt;
 		for (const [i, s] of this.spinners.entries()) s.rotation.y += dt * (3 + (i % 3));
+		this.flash = Math.max(0, this.flash - dt * 3.5);
+		if (this.rain && (this.strike -= dt) < 0) { this.strike = 10 + Math.random() * 14; this.flash = 1; this.struck = true; }
 		if (this.rain) this.rain.position.y = -((this.t * 13) % 8);
 		if (this.beacon) this.beacon.visible = calm || this.t % 2 < 1.2;
 		if (this.neon) this.neon.material.color.setScalar(!calm && Math.sin(this.t * 19) * Math.sin(this.t * 2.3) > 0.7 ? 0.4 : 1.5);

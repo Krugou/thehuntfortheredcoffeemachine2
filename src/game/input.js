@@ -19,6 +19,7 @@ export class Input {
 			if (e.code === 'KeyM' || e.code === 'Tab') { e.preventDefault(); game.toggleMap(); return; }
 			if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
 			player.keys.add(e.code);
+			if (e.code === 'KeyQ') player.dive(game);
 			if (e.code === 'KeyE' || e.code === 'KeyF') game.sniff();
 			if ((e.code === 'Escape' && !this.locked) || e.code === 'KeyP') {
 				document.exitPointerLock?.();
@@ -47,6 +48,7 @@ export class Input {
 			audio.unlock();
 			if (!this.locked) this.lock();
 			if (e.button === 0) player.firing = player.tapped = true;
+			if (e.button === 1) { e.preventDefault(); player.dive(game); }
 			if (e.button === 2) game.sniff();
 		});
 		addEventListener('mouseup', () => { if (!this.touch) player.firing = false; });
@@ -135,6 +137,7 @@ export class Input {
 			this.looker = {id: e.pointerId, x: e.clientX, y: e.clientY};
 		});
 		$('t-jump').addEventListener('pointerdown', () => player.jump(game));
+		$('t-dive').addEventListener('pointerdown', () => player.dive(game));
 		$('t-sniff').addEventListener('pointerdown', () => game.sniff());
 		$('t-map').addEventListener('click', () => game.toggleMap());
 		$('t-pause').addEventListener('click', () => game.pause());
@@ -156,7 +159,7 @@ export class Input {
 				if (c === this.right) game.player.firing = true; else game.sniff();
 			});
 			c.addEventListener('selectend', () => { if (c === this.right) game.player.firing = false; });
-			c.addEventListener('squeezestart', () => (c === this.right ? game.player.jump(game) : game.sniff()));
+			c.addEventListener('squeezestart', () => (c === this.right ? game.player.jump(game) : game.player.dive(game)));
 			return c;
 		});
 		xr.addEventListener('sessionend', () => {
@@ -234,6 +237,7 @@ export class Input {
 		const fire = !!pad.buttons[7]?.pressed;
 		if (fire !== this.padFire) { player.firing = fire; this.padFire = fire; }
 		if (pad.buttons[0]?.pressed) player.jump(game);
+		if (pad.buttons[1]?.pressed) player.dive(game);
 		if (pad.buttons[2]?.pressed) game.sniff();
 		const map = !!pad.buttons[8]?.pressed;
 		if (map && !this.padMap) game.toggleMap();
