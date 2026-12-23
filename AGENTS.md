@@ -26,10 +26,13 @@ Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
 - `src/game/game.js`: game state, floors, items, shots, HUD
 - `src/game/world.js`: loads a floor, collision (BVH), kickable doors, the boss arena
 - `src/game/nav.js`: walkable grid and pathfinding. Everything is placed on this grid, so it is always reachable
+- `src/game/rooms.js`: room numbers, names and shapes, read from the original's floor plan drawings
+- `src/game/specials.js`: what the special rooms do, the side job, room signs. `plan.js`: draws the floor plan
+- `src/game/lift.js`, `transit.js`: the lift cab, the ride between floors, and stairwell D
 - `src/game/actors.js`, `boss.js`: the machine, mimics, chairs and the final boss
 - `src/game/player.js`, `input.js`: movement; keyboard and mouse, touch, gamepad and WebXR
 - `src/game/text.js`: the script, floor twists and power-up names. Tone: film noir detective story. The detective narrates in the past tense (`CASE`), the machine taunts (`TAUNTS`). Goals and tips stay plain, so players know what to do
-- `tools/bot.js`: plays the whole game by itself. `tools/stage.js`: jumps to a floor
+- `tools/bot.js`: plays the whole game by itself. `tools/runs.js`: several hunts, by lift or stairs. `tools/stage.js`, `tools/transit.js`: jump to a floor, a ride or a climb
 
 ## Rules of thumb
 

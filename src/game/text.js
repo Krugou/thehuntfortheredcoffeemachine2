@@ -51,7 +51,23 @@ export const CASE = {
 	chair: 'The chair moved. Chairs do not move. I made a note of that, and then I made a hole in it.',
 	mimic: 'It was the wrong shade of red. In this town, that is the difference between a coffee and a confession.',
 	half: 'It was leaking now. So was its story.',
+	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
+	breakRoom: 'The doors opened on four. Five chairs, one cup, no names. They looked at me the way chairs do. I let the doors close.',
+	wc: 'Coffee goes in, the truth comes out. I washed my hands of it.',
+	delivered: 'One coffee, delivered. The only honest work I did all night.',
 	won: 'The last drop fell. The machine went quiet. Somewhere far below, the morning shift was finding its keys.',
 	verdict: 'I drank it black. It tasted like the truth: hot, bitter, and gone too soon.',
 	record: 'My fastest case yet. Nobody clapped. The chairs were in no state to.',
+};
+
+/** Special rooms, named after the real rooms on the floor plans. Tips say what happens. */
+export const ROOMS = {
+	power: {name: 'Fuse box', tip: 'Power cut: machines and chairs freeze for 6 seconds', line: 'I pulled the lever. In this building, the light only ever came on for those who asked it nicely, or not at all.'},
+	servers: {name: 'Server room', tip: 'The chairs are offline for 15 seconds', line: 'I turned it off and on again. The chairs forgot their orders. I envied them.'},
+	cameras: {name: 'Security desk', tip: 'You can see the machine for 25 seconds', line: 'The cameras never sleep. They showed me a red shape in a grey corridor, and a tired man looking at it.'},
+	vr: {name: 'VR lab', tip: 'See through the walls for 12 seconds', line: 'I put the headset on. The walls turned to wire. Turns out the whole place was hollow. I always suspected it.'},
+	iot: {name: 'Smart mug', tip: 'It shoots chairs for you for 25 seconds', line: 'The mug had a chip in it. Two, if you counted the rim. It wanted in on the case.'},
+	pantry: {name: 'Free refill', tip: '45 mg of caffeine', line: 'The break room. One tap still worked. I drank like a man with something to forget.'},
+	rest: {name: 'Rest room', tip: 'A power nap: 125 mg, for 5 seconds of your time', line: 'I closed my eyes for five seconds. It was the best relationship I ever had.'},
+	mop: {name: 'Mop bucket', tip: 'All the fakes on this floor are cleaned up', line: 'I mopped the floor with the impostors. Somebody had to do the dirty work, and I had the bucket.'},
 };

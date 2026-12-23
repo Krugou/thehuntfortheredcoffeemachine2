@@ -11,6 +11,7 @@ export class NavGrid {
 		this.w = Math.ceil((bounds.max.x - bounds.min.x) / CELL);
 		this.h = Math.ceil((bounds.max.z - bounds.min.z) / CELL);
 		this.open = new Uint8Array(this.w * this.h);
+		this.exits = new Map(); // closed cells with a known way out, such as lift cabs
 		const seen = new Uint8Array(this.w * this.h);
 		const queue = [this.index(start.x, start.z)];
 		seen[queue[0]] = 1;
@@ -44,10 +45,20 @@ export class NavGrid {
 
 	isOpen(x, z) { return this.open[this.index(x, z)] === 1; }
 
+	/** Everybody inside this area leaves it at `door`, not through the nearest wall. */
+	addExit(inside, door) {
+		const to = this.snap(door.x, door.z);
+		for (let i = 0; i < this.open.length; i++) {
+			const p = this.point(i);
+			if (!this.open[i] && inside(p.x, p.z)) this.exits.set(i, to);
+		}
+	}
+
 	/** Nearest open cell; actors can be nudged slightly off the grid. */
 	snap(x, z) {
 		const i = this.index(x, z);
 		if (this.open[i]) return i;
+		if (this.exits.has(i)) return this.exits.get(i);
 		const cx = i % this.w;
 		const cz = (i / this.w) | 0;
 		for (let r = 1; r < 14; r++) {

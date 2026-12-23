@@ -97,6 +97,8 @@ class Audio2 {
 	jump() { this.tone(180, 360, 0.12, {type: 'triangle', gain: 0.1}); }
 	sniff() { this.hiss(1200, 0.18, {to: 2600, gain: 0.12}); this.hiss(1200, 0.25, {to: 2800, gain: 0.14, at: 0.22}); }
 	ding() { this.tone(1320, 1320, 0.7, {type: 'sine', gain: 0.2}); this.tone(1056, 1056, 1, {type: 'sine', gain: 0.18, at: 0.25}); }
+	lift() { this.tone(62, 58, 4, {type: 'sine', gain: 0.22}); this.hiss(170, 3.5, {type: 'lowpass', gain: 0.1}); }
+	roll() { this.hiss(130, 0.9, {to: 260, type: 'lowpass', gain: 0.3}); }
 	win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, 0.3, {type: 'triangle', at: i * 0.13, gain: 0.15})); }
 
 	near(distance, pan) {

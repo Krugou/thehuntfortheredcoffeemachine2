@@ -3,7 +3,7 @@
 // It uses the same movement, aim and fire code as a player, but steps time faster than real life.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function runBot(game, {until = 'end', maxSeconds = 1500} = {}) {
+export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false} = {}) {
 	const log = [];
 	const p = game.player;
 	game.input.lock = () => {};
@@ -26,7 +26,17 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500} = {}) {
 			p.yaw = Math.atan2(p.pos.x - x, p.pos.z - z);
 			p.pitch = y === null ? 0 : Math.atan2(y - p.eye.y, Math.hypot(x - p.pos.x, z - p.pos.z));
 		};
-		if (game.boss) {
+		const way = game.interlude;
+		if (way) {
+			const s = way.s === undefined ? null : way.world.at(way.s + 1.2);
+			if (s) {
+				face(s.x, s.z);
+				p.move.y = 1;
+				const bean = game.actors.filter(a => !a.dead && a.s > way.s && a.pos.distanceTo(p.pos) < 7).toSorted((a, b) => a.s - b.s)[0];
+				if (bean && game.world.canSee(p.eye, bean.pos)) { face(bean.pos.x, bean.pos.z, bean.pos.y); p.firing = true; }
+			} else if (way.phase === 'open') { const o = way.lift.origin; const aside = Math.abs(p.pos.z - o.z) > 0.2 && p.pos.x > o.x; face(aside ? p.pos.x : o.x - 5, o.z); p.move.y = 1; }
+			if (way.phase === 'swap' || way.phase === 'move' || way.phase === 'leave') await wait(way.phase === 'move' && i % 30 ? 0 : 5);
+		} else if (game.boss) {
 			const cup = game.items.toSorted((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
 			const wave = game.boss.waves.some(w => { const d = Math.hypot(p.pos.x, p.pos.z) - w.r; return d > 0 && d < 2.6; });
 			if (wave || game.boss.beams.length) p.jump(game);
@@ -52,7 +62,14 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500} = {}) {
 				const cup = p.caffeine < 45 && game.items.filter(a => a.kind === 'cup').toSorted((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
 				const field = cup ? nav.field(cup.pos.x, cup.pos.z) : m.dead ? game.liftField : m.field;
 				const w = nav.next(field, p.pos.x, p.pos.z);
-				if (w) face(w.x, w.z);
+				if (m.dead && stairs) { const q = nav.next(nav.field(game.world.stairs.x, game.world.stairs.z), p.pos.x, p.pos.z) ?? game.world.stairs; face(q.x, q.z); }
+				else {
+					const door = game.world.cabs[1].origin;
+					const near = m.dead && Math.abs(p.pos.z - door.z) < 0.35 && p.pos.x > door.x - 1.6;
+					if (near) face(door.x + 1.4, door.z);
+					else if (m.dead && Math.hypot(door.x - 0.9 - p.pos.x, door.z - p.pos.z) < 1.6) face(door.x - 0.9, door.z);
+					else if (w) face(w.x, w.z);
+				}
 				p.move.y = 1;
 			}
 			if (i % 90 === 0) {

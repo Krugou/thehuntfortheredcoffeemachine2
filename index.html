@@ -40,7 +40,8 @@
 	</main>
 
 	<div id="hud" aria-hidden="true">
-		<div class="corner"><b id="floor"></b><span id="goal"></span></div>
+		<div class="corner"><b id="floor"></b><span id="goal"></span><span id="order"></span><span id="room"></span></div>
+		<canvas id="map" width="1280" height="720"></canvas>
 		<div id="clock"></div>
 		<div id="target"><span id="targetname"></span><i><i id="targetbar"></i></i></div>
 		<div id="cross"></div>
@@ -52,7 +53,7 @@
 	</div>
 	<div id="touch">
 		<div id="stick"><i></i></div>
-		<button id="t-fire">Fire</button><button id="t-jump">Jump</button><button id="t-sniff">Sniff</button><button id="t-pause" aria-label="Pause">II</button>
+		<button id="t-fire">Fire</button><button id="t-jump">Jump</button><button id="t-sniff">Sniff</button><button id="t-map">Plan</button><button id="t-pause" aria-label="Pause">II</button>
 	</div>
 
 	<div id="lift" class="screen"><div class="doors"></div><div class="panel"><b id="liftnum"></b><h2 id="chapter"></h2><p id="lifttext"></p><p class="skip">Press any key to go on</p></div></div>

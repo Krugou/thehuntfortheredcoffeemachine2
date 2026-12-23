@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import {MeshBVH} from 'three-mesh-bvh';
+import {Lift} from './lift.js';
 import {loadModel} from './models.js';
 import {NavGrid} from './nav.js';
+import {slicePlan} from './plan.js';
+import {roomsOf, stairsOf} from './rooms.js';
 import {COLORS} from './util.js';
 
 const CEILING = 3.02;
@@ -135,6 +138,8 @@ export class World {
 	constructor() {
 		this.group = new THREE.Group();
 		this.doors = [];
+		this.cabs = [];
+		this.rooms = [];
 		this.radius = 0; // >0 only in the boss arena
 		this.ceiling = CEILING;
 	}
@@ -144,8 +149,8 @@ export class World {
 		this.def = def;
 		this.openSky = openSky;
 		const names = [def.floor, ...def.solid];
-		const [models, doorModel, lift, button, kitchen] = await Promise.all([
-			Promise.all(names.map(loadModel)), def.doors && loadModel(def.doors), loadModel('elevator'), loadModel('button-up'), def.kitchen && loadModel('kitchen'),
+		const [models, doorModel, button, kitchen] = await Promise.all([
+			Promise.all(names.map(loadModel)), def.doors && loadModel(def.doors), loadModel('button-up'), def.kitchen && loadModel('kitchen'),
 		]);
 		const tint = (root, name) => {
 			const color = def.tint?.[name];
@@ -164,8 +169,9 @@ export class World {
 		this.buttonMats = [];
 		for (let i = 0; i < 3; i++) {
 			const z = def.lift.z - i * def.lift.step;
-			const l = lift.clone();
-			l.position.z = z;
+			const cab = new Lift(-0.97, -7.65 + z);
+			cab.setSign(String(id));
+			this.cabs.push(cab);
 			const b = button.clone();
 			b.position.z = z;
 			b.traverse(o => {
@@ -174,8 +180,7 @@ export class World {
 				o.material.emissive = new THREE.Color(0xff2200);
 				this.buttonMats.push(o.material);
 			});
-			this.group.add(l, b);
-			solids.push(...meshesOf(l));
+			this.group.add(cab.group, b);
 			this.lifts.push(new THREE.Vector3(-1.75, 0, -7.65 + z));
 		}
 		if (kitchen) {
@@ -189,9 +194,8 @@ export class World {
 			for (const d of this.doors) this.group.add(d.mesh);
 		}
 
-		const geo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(worldPositions(solids), 3));
-		this.bvh = new MeshBVH(geo);
-		this.colliderGeo = geo;
+		this.setColliders(solids);
+		this.plan = slicePlan(this.colliderGeo.attributes.position.array);
 		const fgeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(worldPositions(floorMeshes), 3));
 		this.floorBvh = new MeshBVH(fgeo);
 		fgeo.computeBoundingBox();
@@ -213,11 +217,20 @@ export class World {
 
 		this.spawn = new THREE.Vector3(def.spawn[0], 0, def.spawn[1]);
 		this.spawnYaw = def.spawn[2];
-		this.nav = new NavGrid(this.bounds, (x, z) => this.hasFloor(x, z) && !this.blocked(x, z, 0.29, 1.5), this.spawn);
+		this.nav = new NavGrid(this.bounds, (x, z) => this.hasFloor(x, z) && !this.cabs.some(c => c.covers(x, z, 0.3)) && !this.blocked(x, z, 0.29, 1.5), this.spawn);
 		const s = this.nav.point(this.nav.snap(def.spawn[0], def.spawn[1]));
 		this.spawn.set(s.x, 0, s.z);
 		this.lifts = this.lifts.map(l => { const p = this.nav.point(this.nav.snap(l.x, l.z)); return new THREE.Vector3(p.x, 0, p.z); });
+		this.cabs.forEach((c, i) => this.nav.addExit((x, z) => c.covers(x, z, 0.5), this.lifts[i]));
+		this.rooms = roomsOf(id, this.nav);
+		this.stairs = stairsOf(id, this.nav);
 		return this;
+	}
+
+	/** Everything in these objects blocks movement and shots. */
+	setColliders(objects) {
+		this.colliderGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(worldPositions(objects.flatMap(meshesOf)), 3));
+		this.bvh = new MeshBVH(this.colliderGeo);
 	}
 
 	/** The rooftop that is not on the floor plan: a saucer in orbit. */
@@ -251,13 +264,17 @@ export class World {
 			this.planets.push(bean);
 			this.group.add(bean);
 		}
-		this.spawn = new THREE.Vector3(0, 0, 19);
-		this.spawnYaw = 0;
+		const cab = new Lift(19, 0);
+		this.cabs.push(cab);
+		this.group.add(cab.group);
+		this.spawn = new THREE.Vector3(17, 0, 0);
+		this.spawnYaw = Math.PI / 2;
 		return this;
 	}
 
 	hasFloor(x, z) {
 		if (this.radius) return Math.hypot(x, z) < this.radius + 0.8;
+		if (this.cabs.some(c => c.covers(x, z, 0.4))) return true;
 		ray.origin.set(x, 0.5, z);
 		ray.direction.set(0, -1, 0);
 		return !!this.floorBvh.raycastFirst(ray, THREE.DoubleSide);
@@ -305,6 +322,7 @@ export class World {
 			if (dy > 0.0005 && dy > Math.hypot(dx, dz) * 0.5 && vel.y <= 0) { grounded = true; vel.y = 0; }
 			else if (dy < -0.0005 && vel.y > 0) vel.y = 0;
 		}
+		for (const c of this.cabs) c.collide(pos, r);
 		if (pos.y <= 0 && (!this.radius || (Math.hypot(pos.x, pos.z) < this.radius + 0.8 && pos.y > -1))) {
 			pos.y = 0;
 			if (vel.y < 0) vel.y = 0;
@@ -324,6 +342,7 @@ export class World {
 			if (h) best = {point: h.point.clone(), normal: h.face.normal.clone(), distance: h.distance};
 			if (best && best.normal.dot(dir) > 0) best.normal.negate();
 		}
+		for (const c of this.cabs) best = c.raycast(origin, dir, best?.distance ?? far) ?? best;
 		for (const [y, ny] of [[0, 1], [this.ceiling, -1]]) {
 			if (dir.y * ny >= 0) continue;
 			const t = (y - origin.y) / dir.y;
@@ -364,6 +383,7 @@ export class World {
 	}
 
 	update(dt, gravity) {
+		for (const c of this.cabs) c.update(dt);
 		for (const d of this.doors) {
 			if (d.state !== 'fly') continue;
 			d.t += dt;
@@ -395,6 +415,7 @@ export class World {
 	dispose() {
 		this.group.removeFromParent();
 		this.colliderGeo?.dispose();
+		for (const c of this.cabs) c.dispose();
 		for (const d of this.doors) d.mesh.geometry.dispose();
 	}
 }

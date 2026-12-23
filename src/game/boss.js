@@ -20,7 +20,8 @@ export class Boss {
 		b.pos = new THREE.Vector3(0, 0, 0);
 		b.hp = b.max = 320;
 		b.t = 0;
-		b.yaw = 0;
+		b.yaw = Math.PI / 2; // facing the lift
+		b.object.rotation.y = b.yaw;
 		b.timer = 3.5;
 		b.last = null;
 		b.beans = [];

@@ -219,14 +219,13 @@ export class Mimic extends Actor {
 		if (flatDist(this.pos, this.game.player.pos) < 1.5) this.pop(true);
 	}
 
-	pop(trap) {
+	pop(trap, quiet = false) {
 		if (this.dead) return;
 		this.dead = true;
 		const {game} = this;
 		audio.burst();
 		game.fx.emit(tmp.set(this.pos.x, 1, this.pos.z), {count: 40, color: 0xe8501c, speed: 7, size: 0.1});
-		game.say(pickLine(TAUNTS.mimic));
-		game.think('mimic');
+		if (!quiet) { game.say(pickLine(TAUNTS.mimic)); game.think('mimic'); }
 		if (trap && game.player.scale > 0.8) { game.hurtPlayer(12, this.pos); game.spawnChair(this.pos, true); }
 		game.dropBeans(this.pos, 4);
 	}
@@ -247,9 +246,10 @@ export class Chair extends Actor {
 		a.mats = ownMaterials(a.model);
 		a.object.add(a.model);
 		a.eyes = [-1, 1].map(s => {
-			const e = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshBasicMaterial({color: 0xffc21a}));
-			e.position.set(s * 0.13, 0.82, 0.16);
-			a.object.add(e);
+			const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshBasicMaterial({color: 0xffc21a}));
+			// The model faces -z, with its backrest at +z.
+			e.position.set(s * 0.13, 0.82, 0.13);
+			a.model.add(e);
 			return e;
 		});
 		a.hp = 2;
@@ -268,10 +268,11 @@ export class Chair extends Actor {
 		const p = game.player;
 		const d = flatDist(this.pos, p.pos);
 		let hop = 0;
+		if (game.rooms?.chairsOff > 0 && this.state !== 'sit') this.state = 'sit';
 		const awake = this.state !== 'sit';
 		for (const e of this.eyes) e.visible = awake;
 		if (this.state === 'sit') {
-			if (d < 7.5 && p.scale > 0.8 && game.world.canSee(tmp.set(this.pos.x, 0.9, this.pos.z).clone(), p.eye)) { this.state = 'wake'; audio.wake(); game.think('chair'); }
+			if (d < 7.5 && p.scale > 0.8 && !(game.rooms?.chairsOff > 0) && game.world.canSee(tmp.set(this.pos.x, 0.9, this.pos.z).clone(), p.eye)) { this.state = 'wake'; audio.wake(); game.think('chair'); }
 		} else if (this.state === 'wake') {
 			this.wake -= dt;
 			this.object.rotation.z = Math.sin(this.t * 50) * 0.12;
@@ -301,7 +302,7 @@ export class Chair extends Actor {
 		}
 		this.pos.y = damp(this.pos.y, hop, 20, dt);
 		this.place(this.object);
-		this.model.rotation.y = this.state === 'charge' ? Math.sin(this.t * 6) * 0.5 : 0;
+		this.model.rotation.y = Math.PI + (this.state === 'charge' ? Math.sin(this.t * 6) * 0.5 : 0);
 	}
 
 	damage(n, dir) {

@@ -19,11 +19,17 @@ A keyboard and mouse are all you need.
 | Shoot | Left button | Fire | Right trigger | Right trigger |
 | Jump | Space | Jump | Right grip or A | A |
 | Sniff out the way | E or right button | Sniff | Left trigger | X |
+| Floor plan | M or Tab | Plan | | Select |
 | Pause | Esc or P | II | | |
 
 ## What is new
 
 - **A film noir case.** A tired detective narrates the hunt, chapter by chapter, and the machine talks back.
+- **Real floor plans.** The rooms have the numbers and names from the building's drawings. Press M for the plan of the floor you are on.
+- **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
+- **Stairwell D**, where the drawings put it: quicker than the lift, but the machine rolls beans at you.
+- **Special rooms**: fuse boxes, server rooms, a VR lab, a rest room, break rooms and more each do something. Special blends are kept in storage rooms.
+- **A side job on every floor**: deliver a coffee to a numbered room for 10 seconds off the clock.
 - **One resource.** Caffeine is your health, speed and ammo. Run out and you fall asleep. Go past 110 mg and the world slows down.
 - **The machine flees**, through doors if needed, and calls the office chairs for help.
 - **Mimics** look like the machine but are slightly too orange.

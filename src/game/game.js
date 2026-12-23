@@ -6,8 +6,11 @@ import {Fx, Post} from './fx.js';
 import {Input} from './input.js';
 import {drawLatte} from './latte.js';
 import {loadModel, normalise} from './models.js';
+import {drawPlan} from './plan.js';
 import {Player} from './player.js';
+import {Rooms} from './specials.js';
 import {BLENDS, CASE, MUTATORS, TAUNTS} from './text.js';
+import {Climb, Ride} from './transit.js';
 import {clamp, COLORS, damp, flatDist, formatTime, makeRng, storage, todaySeed} from './util.js';
 import {VrHud} from './vrhud.js';
 import {makeBean, World} from './world.js';
@@ -33,6 +36,8 @@ const LOOK = {
 	moon: {sky: 0x0a0f26, ambient: 2.6, fog: 0.004, a: 0xc4d2ff, b: 0x6b5a70, torch: 5},
 	mimics: {sky: 0x1a0c06, ambient: 1.3, fog: 0.024, a: 0xffd9a8, b: 0x5a3826, torch: 6},
 	flood: {sky: 0x1b130c, ambient: 1.1, fog: 0.02, a: 0xffe9c9, b: 0x5a4836, torch: 4},
+	ride: {sky: 0x0a0605, ambient: 0.9, fog: 0, a: 0xffe6c8, b: 0x4a3024, torch: 2},
+	stairs: {sky: 0x140b08, ambient: 0.75, fog: 0.03, a: 0xffdcb8, b: 0x3a2822, torch: 6},
 	boss: {sky: 0x1c0a1e, ambient: 1.9, fog: 0, a: 0xffd8c0, b: 0x7a3038, torch: 5},
 };
 const up = new THREE.Vector3(0, 1, 0);
@@ -60,9 +65,13 @@ export class Game {
 			this.scene.add(l);
 			return l;
 		});
+		// Always in the scene: adding lights later would recompile every material.
+		this.cabLight = new THREE.PointLight(0xffe2b8, 0, 12, 1.4);
+		this.scene.add(this.cabLight);
 		this.actors = [];
 		this.shots = [];
 		this.items = [];
+		this.run = 0;
 		this.state = 'title';
 		this.token = 0;
 		this.lines = [];
@@ -137,7 +146,7 @@ export class Game {
 			: this.seed === todaySeed() ? `Today's hunt, ${this.seed}. Everyone gets the same one.` : `Hunt ${this.seed}`;
 		setRows($('controls'), document.body.classList.contains('touching')
 			? [['Left thumb', 'move'], ['Right thumb', 'look'], ['Sniff', 'show the way']]
-			: [['WASD', 'move'], ['Mouse', 'look and shoot'], ['Space', 'jump'], ['E', 'sniff out the way'], ['Shift', 'walk'], ['Esc', 'pause']]);
+			: [['WASD', 'move'], ['Mouse', 'look and shoot'], ['Space', 'jump'], ['E', 'sniff out the way'], ['M', 'floor plan'], ['Shift', 'walk'], ['Esc', 'pause']]);
 		if (this.ready) $('start').textContent = document.body.classList.contains('touching') ? 'Play with touch' : 'Play with keyboard and mouse';
 		const scores = storage.get('scores', []);
 		$('scores').replaceChildren(...(scores.length ? scores : [null]).slice(0, 5).map(s => {
@@ -195,6 +204,10 @@ export class Game {
 		this.fired = 0;
 		this.landed = 0;
 		this.chairs = 0;
+		this.orders = 0;
+		this.roomsSeen = 0;
+		this.beansBurst = 0;
+		this.interlude = null;
 		this.paths = [];
 		this.finished = false;
 		this.told = new Set();
@@ -205,6 +218,10 @@ export class Game {
 
 	leave() {
 		this.token++;
+		this.run++;
+		this.interlude = null;
+		this.toggleMap(false);
+		this.fade(false);
 		this.clearLevel();
 		this.input.reset();
 		audio.halted = false;
@@ -213,7 +230,13 @@ export class Game {
 		this.hush();
 	}
 
-	clearLevel() {
+	/** Removes the floor. `keep` is the lift the player is standing in. */
+	clearLevel({keep = null} = {}) {
+		this.rooms?.dispose();
+		if (keep) {
+			keep.group.removeFromParent();
+			this.world.cabs = this.world.cabs.filter(c => c !== keep);
+		}
 		this.world?.dispose();
 		for (const a of this.actors) a.object.removeFromParent();
 		for (const i of this.items) i.object.removeFromParent();
@@ -222,26 +245,37 @@ export class Game {
 		this.boss?.group.removeFromParent();
 		this.beacon?.removeFromParent();
 		this.tide?.removeFromParent();
-		this.world = this.boss = this.machine = this.beacon = this.tide = null;
+		this.world = this.boss = this.machine = this.beacon = this.tide = this.rooms = this.playerField = null;
 		this.actors = [];
 		this.items = [];
 		this.shots = [];
+		this.cleared = false;
 		this.fx.clear();
+		this.lamp(0, 0, 0, 0);
 		for (const l of this.discoLights) l.intensity = 0;
 	}
 
-	async goTo(index) {
-		const token = ++this.token;
+	get levels() { return LEVELS; }
+	get level() { return LEVELS[this.levelIndex]; }
+
+	async build(index) {
 		const level = LEVELS[index];
-		this.levelIndex = index;
+		const world = new World();
+		return level.boss ? world.loadArena() : world.load(level.id, {openSky: this.plan[index] === 'moon'});
+	}
+
+	/** Starts on a floor from its chapter card. Later floors are reached by lift or stairs. */
+	async goTo(index) {
+		const run = ++this.run;
+		this.interlude = null;
+		this.fade(false);
 		this.show('lift');
-		$('liftnum').textContent = level.boss ? '∞' : level.id;
+		$('liftnum').textContent = LEVELS[index].boss ? '∞' : LEVELS[index].id;
 		const [chapter, opening] = CASE.lift[index];
 		$('chapter').textContent = chapter;
 		$('lifttext').textContent = opening;
 		this.hush();
 		audio.say(opening, 'detective');
-		$('fade').classList.remove('on');
 		this.asleep = false;
 		audio.near(null, 0);
 		audio.ding();
@@ -250,47 +284,91 @@ export class Game {
 		// Time to read the chapter card. Any key or click skips it.
 		const shown = new Promise(r => { this.skip = r; setTimeout(r, 8500); });
 		try {
-			const mutator = this.plan[index];
-			const rng = makeRng(`${this.seed}/${level.id}`);
-			const world = new World();
-			if (level.boss) world.loadArena();
-			else await world.load(level.id, {openSky: mutator === 'moon'});
-			if (token !== this.token) return;
-			this.world = world;
-			this.mutator = mutator;
-			this.gravityScale = mutator === 'moon' ? 0.26 : 1;
-			this.scene.add(world.group);
-			this.player.scale = 1;
-			this.player.teleport(world.spawn, world.spawnYaw);
-			this.blend = null;
-			this.cleared = false;
-			this.path = [];
-			if (!level.boss) this.paths.push(this.path);
-			this.applyLook(mutator);
-			if (level.boss) await this.populateArena(token);
-			else await this.populate(level, rng, token);
+			const world = await this.build(index);
+			if (run !== this.run) return;
+			await this.arrive(index, world, {pos: world.spawn, yaw: world.spawnYaw});
 			await shown;
-			if (token !== this.token) return;
-			this.player.caffeine = Math.max(this.player.caffeine, 60);
+			if (run !== this.run) return;
 			this.show('play');
 			this.last = performance.now();
-			$('floor').textContent = level.name;
-			this.goal(level.boss ? 'Aim for the eyes. Jump the waves.' : 'Find the red machine');
-			audio.play(level.boss ? 'boss' : mutator === 'disco' ? 'disco' : world.def.music);
-			if (level.boss) {
-				this.banner('Floor infinity', 'This floor is not on the floor plan');
-				this.narrate(CASE.scene.boss);
-				this.say(pickLine(TAUNTS.boss), true, true);
-			} else {
-				this.banner(MUTATORS[mutator].name, MUTATORS[mutator].tip);
-				this.narrate(CASE.scene[mutator]);
-			}
-			// Tabbed away during the lift ride: wait for the player.
+			this.announce();
+			// Tabbed away during the chapter card: wait for the player.
 			if (document.hidden && !this.renderer.xr.isPresenting) this.pause();
-		} catch (err) {
-			console.error(err);
-			$('lifttext').textContent = 'The lift is stuck. Check your connection and reload the page.';
+		} catch (err) { this.stuck(err); }
+	}
+
+	/** Puts a loaded floor around the player. Resolves to false when the run was left meanwhile. */
+	async arrive(index, world, {pos, yaw}) {
+		const token = ++this.token;
+		const level = LEVELS[index];
+		this.clearLevel();
+		this.levelIndex = index;
+		this.world = world;
+		this.mutator = this.plan[index];
+		this.gravityScale = this.mutator === 'moon' ? 0.26 : 1;
+		this.scene.add(world.group);
+		this.player.scale = 1;
+		const {pitch} = this.player;
+		this.player.teleport(pos, yaw);
+		if (this.interlude) this.player.pitch = pitch;
+		this.blend = null;
+		this.path = [];
+		if (!level.boss) this.paths.push(this.path);
+		this.applyLook(this.mutator);
+		if (level.boss) await this.populateArena(token);
+		else await this.populate(level, makeRng(`${this.seed}/${level.id}`), token);
+		if (token !== this.token) return false;
+		this.player.caffeine = Math.max(this.player.caffeine, 60);
+		$('floor').textContent = level.name;
+		return true;
+	}
+
+	announce() {
+		const level = this.level;
+		this.goal(level.boss ? 'Aim for the eyes. Jump the waves.' : 'Find the red machine');
+		audio.play(level.boss ? 'boss' : this.mutator === 'disco' ? 'disco' : this.world.def.music);
+		if (level.boss) {
+			for (const c of this.world.cabs) if (!c.gone) c.launch();
+			this.banner('Floor infinity', 'This floor is not on the floor plan');
+			this.narrate(CASE.scene.boss);
+			this.say(pickLine(TAUNTS.boss), true, true);
+		} else {
+			this.banner(MUTATORS[this.mutator].name, MUTATORS[this.mutator].tip);
+			this.narrate(CASE.scene[this.mutator]);
 		}
+	}
+
+	/** The lift cab and the stairwell are small worlds of their own, between two floors. */
+	enterInterlude(world, look) {
+		this.token++;
+		this.world = world;
+		this.scene.add(world.group);
+		this.mutator = null;
+		this.gravityScale = 1;
+		this.blend = null;
+		this.applyLook(look);
+		this.bannerTime = 0;
+		audio.near(null, 0);
+	}
+
+	endInterlude() {
+		this.interlude = null;
+		this.announce();
+	}
+
+	lamp(x, y, z, intensity, color = 0xffe2b8) {
+		this.cabLight.position.set(x, y, z);
+		this.cabLight.intensity = intensity;
+		this.cabLight.color.set(color);
+	}
+
+	fade(on) { $('fade').classList.toggle('on', on); }
+
+	stuck(err) {
+		console.error(err);
+		this.show('lift');
+		$('chapter').textContent = 'The trail went cold';
+		$('lifttext').textContent = 'The next floor did not load. Check your connection and reload the page.';
 	}
 
 	applyLook(name) {
@@ -318,7 +396,14 @@ export class Game {
 		for (let i = 0; i < mimics; i++) jobs.push(Mimic.create(this, nav.random(rng, fromSpawn, 12)).then(add));
 		for (let i = 0; i < level.chairs; i++) jobs.push(Chair.create(this, nav.random(rng, fromSpawn, 9)).then(add));
 		for (let i = 0; i < level.cups; i++) jobs.push(this.addItem('cup', nav.random(rng, fromSpawn, 3)));
-		for (const kind of rng.shuffle(Object.keys(BLENDS)).slice(0, 3)) jobs.push(this.addItem(kind, nav.random(rng, fromSpawn, 7)));
+		// Special blends are kept in storage rooms, where the floor has them.
+		const extra = makeRng(`${this.seed}/${level.id}/rooms`);
+		const stores = extra.shuffle(this.world.rooms.filter(r => r.kind === 'store'));
+		for (const kind of rng.shuffle(Object.keys(BLENDS)).slice(0, 3)) {
+			const anywhere = nav.random(rng, fromSpawn, 7);
+			jobs.push(this.addItem(kind, stores.pop()?.spot ?? anywhere));
+		}
+		this.rooms = new Rooms(this, this.world, extra);
 		await Promise.all(jobs);
 		if (this.mutator !== 'flood' || token !== this.token) return;
 		const size = this.world.bounds.getSize(new THREE.Vector3());
@@ -357,16 +442,16 @@ export class Game {
 			halo.position.y = -0.3;
 			object.add(halo);
 		}
-		const item = {kind, object, color, base: kind === 'bean' ? 0.35 : 0.42, t: Math.random() * 6, pos: new THREE.Vector3(pos.x, 0, pos.z)};
-		object.position.set(pos.x, item.base, pos.z);
+		const item = {kind, object, color, base: kind === 'bean' ? 0.35 : 0.42, t: Math.random() * 6, pos: new THREE.Vector3(pos.x, pos.y ?? 0, pos.z)};
+		object.position.copy(item.pos).setY(item.pos.y + item.base);
 		this.items.push(item);
 		this.scene.add(object);
 	}
 
-	dropBeans(pos, n) {
+	dropBeans(pos, n, y = 0) {
 		for (let i = 0; i < n; i++) {
 			const a = Math.random() * Math.PI * 2;
-			this.addItem('bean', {x: pos.x + Math.cos(a) * 0.5, z: pos.z + Math.sin(a) * 0.5});
+			this.addItem('bean', {y, x: pos.x + Math.cos(a) * 0.5, z: pos.z + Math.sin(a) * 0.5});
 		}
 	}
 
@@ -407,8 +492,36 @@ export class Game {
 		this.input.rumble(0.25, 40);
 	}
 
+	/** A single extra shot, from the smart mug. */
+	launch(from, dir, dmg) {
+		const mesh = new THREE.Mesh(shotGeo, shotMat);
+		mesh.position.copy(from);
+		this.shots.push({mesh, from: from.clone(), life: 1, onBeat: false, ally: true, vel: dir.clone().multiplyScalar(30), dmg});
+		this.scene.add(mesh);
+		audio.splat();
+	}
+
+	toggleMap(on = !this.mapOpen) {
+		this.mapOpen = on;
+		this.mapTick = 0;
+	}
+
+	updateMap(dt) {
+		document.body.classList.toggle('mapping', !!this.mapOpen);
+		const show = !!this.mapOpen && !this.interlude && !!this.world?.plan;
+		$('map').style.display = show ? 'block' : 'none';
+		this.mapTick = (this.mapTick ?? 0) - dt;
+		if (!show || this.mapTick > 0) return;
+		this.mapTick = 0.12;
+		const {rooms} = this;
+		drawPlan($('map'), this.world, {
+			title: this.level.name, player: this.player, cleared: this.cleared, visited: rooms.visited,
+			order: rooms.delivered ? null : rooms.order, machine: rooms.seesMachine && !this.machine.dead ? this.machine.pos : null,
+		});
+	}
+
 	sniff() {
-		if (this.state !== 'play' || this.boss || this.sniffCool > 0) return;
+		if (this.state !== 'play' || this.boss || this.interlude || !this.machine || this.sniffCool > 0) return;
 		this.sniffCool = 1.5;
 		audio.sniff();
 		this.player.caffeine -= 2;
@@ -453,18 +566,23 @@ export class Game {
 		audio.power();
 		this.say(pickLine(TAUNTS.down));
 		this.narrate(pickLine(CASE.down));
-		this.goal('It took the lift. Follow it.');
-		this.banner('It got away', 'The lifts are open. Follow the green light');
+		this.goal('Take a lift, or the stairs');
+		this.banner('It got away', 'Green light: the lifts. Amber light: the stairs, faster but dangerous');
 		this.liftField = nav.field(lifts[1].x, lifts[1].z);
 		this.beacon = new THREE.Group();
 		for (const l of lifts) {
-			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3, 20, 1, true), new THREE.MeshBasicMaterial({color: 0x4dff88, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false}));
+			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3, 20, 1, true), new THREE.MeshBasicMaterial({color: 0x4dff88, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
 			beam.position.set(l.x, 1.5, l.z);
 			this.beacon.add(beam);
 		}
-		const glow = new THREE.PointLight(0x4dff88, 14, 12, 1.4);
-		glow.position.set(lifts[1].x, 1.8, lifts[1].z);
-		this.beacon.add(glow);
+		this.lamp(lifts[1].x, 1.8, lifts[1].z, 2.5, 0x4dff88);
+		for (const c of this.world.cabs) { c.target = 1; c.setScreen(CASE.lift[this.levelIndex + 1][0]); }
+		const {stairs} = this.world;
+		const door = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffb347, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false}));
+		door.position.set(stairs.x, 1.5, stairs.z);
+		const sign = this.rooms.sign('Stairwell D', '#ffb347', 1.9);
+		sign.position.set(stairs.x, 1.9, stairs.z);
+		this.beacon.add(door, sign);
 		this.scene.add(this.beacon);
 	}
 
@@ -492,7 +610,7 @@ export class Game {
 		$('endtime').textContent = time;
 		setRows($('stats'), [
 			['Hunt', this.seed], ['Accuracy', `${this.fired ? Math.min(100, Math.round((this.landed / this.fired) * 100)) : 0}%`],
-			['Chairs retired', this.chairs], ['Naps at work', this.naps],
+			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Rooms searched', this.roomsSeen], ['Naps at work', this.naps],
 		]);
 		const scores = storage.get('scores', []);
 		const record = !scores.length || this.time < scores[0].time;
@@ -516,14 +634,14 @@ export class Game {
 		if (this.asleep) return;
 		this.asleep = true;
 		this.naps++;
-		$('fade').classList.add('on');
+		this.fade(true);
 		this.hush();
 		this.narrate(CASE.nap);
 		this.banner('Asleep', 'The nap costs you 20 seconds');
 		const {token} = this;
 		setTimeout(() => {
 			if (token !== this.token) return;
-			$('fade').classList.remove('on');
+			this.fade(false);
 			this.asleep = false;
 			this.time += 20;
 			this.player.caffeine = 75;
@@ -664,7 +782,7 @@ export class Game {
 		this.sniffCool = (this.sniffCool ?? 0) - real;
 		if (!this.finished) {
 			this.time += real;
-			p.caffeine -= real * (wired ? 2.4 : 0.55);
+			if (!this.interlude?.rest) p.caffeine -= real * (wired ? 2.4 : 0.55);
 		}
 		p.caffeine = Math.min(p.caffeine, 150);
 		if (this.blend && (this.blendTime -= real) <= 0) this.blend = null;
@@ -674,7 +792,8 @@ export class Game {
 		if ((p.firing || p.tapped) && !this.finished) this.fire();
 		p.tapped = false;
 		const lastStep = this.path.at(-1);
-		if (!lastStep || Math.hypot(lastStep[0] - p.pos.x, lastStep[1] - p.pos.z) > 0.9) this.path.push([p.pos.x, p.pos.z]);
+		if (this.interlude) this.interlude.update(real);
+		else if (!lastStep || Math.hypot(lastStep[0] - p.pos.x, lastStep[1] - p.pos.z) > 0.9) this.path.push([p.pos.x, p.pos.z]);
 		if (this.world.radius && p.pos.y < -14) {
 			// A geyser returns you to the saucer.
 			const a = Math.atan2(p.pos.x, p.pos.z);
@@ -690,7 +809,7 @@ export class Game {
 			this.fieldTimer = 0.3;
 			this.world.nav.field(p.pos.x, p.pos.z, this.playerField);
 		}
-		if (!this.asleep) {
+		if (!this.asleep && !this.interlude?.rest && !(this.rooms?.power > 0)) {
 			for (const a of [...this.actors]) if (!a.dead) a.update(dt);
 			if (this.boss && !this.boss.dead) this.boss.update(dt);
 		}
@@ -704,13 +823,23 @@ export class Game {
 		this.world.update(dt, 12 * this.gravityScale);
 		this.fx.update(dt);
 		this.updateMutator(real);
+		if (!this.interlude) this.rooms?.update(real);
 		if (p.caffeine <= 0) {
 			p.caffeine = 0;
 			if (!this.finished) this.fallAsleep();
 		}
 		this.updateHud(real);
 		audio.update();
-		if (this.cleared && this.world.lifts.some(l => flatDist(l, p.pos) < 1)) this.goTo(this.levelIndex + 1);
+		if (this.interlude) return;
+		const {cabs, stairs} = this.world;
+		if (!this.cleared) {
+			// The doors shut behind you, never on you.
+			for (const c of cabs) if (c.target && !c.gone && !c.contains(p.pos, -0.6) && Math.hypot(c.origin.x - p.pos.x, c.origin.z - p.pos.z) > 1.7) c.target = 0;
+			return;
+		}
+		const cab = cabs.findIndex(c => c.contains(p.pos));
+		if (cab >= 0) this.interlude = new Ride(this, cabs[cab], this.levelIndex + 1, cab);
+		else if (flatDist(stairs, p.pos) < 0.9) this.interlude = new Climb(this, this.levelIndex + 1);
 	}
 
 	celebrate(dt) {
@@ -732,7 +861,7 @@ export class Game {
 			const {boss} = this;
 			const target = this.actors.find(a => !a.dead && a.hitTest(s.from, end)) ?? (boss && !boss.dead && boss.hitTest(s.from, end) ? boss : null);
 			if (target) {
-				this.landed++;
+				if (!s.ally) this.landed++;
 				audio.hit(s.onBeat || target.crit);
 				this.fx.emit(end, {count: target.crit ? 18 : 9, color: target.crit ? 0xffffff : COLORS.crema, speed: 4});
 				target.damage(s.dmg, s.vel);
@@ -761,9 +890,9 @@ export class Game {
 				i.pos.x = damp(i.pos.x, p.pos.x, 7, dt);
 				i.pos.z = damp(i.pos.z, p.pos.z, 7, dt);
 			}
-			i.object.position.set(i.pos.x, i.base + Math.sin(i.t * 2.4) * 0.06, i.pos.z);
+			i.object.position.set(i.pos.x, i.pos.y + i.base + Math.sin(i.t * 2.4) * 0.06, i.pos.z);
 			i.object.rotation.y = i.t * 1.5;
-			if (d > 0.85 || p.pos.y > 1.6) return true;
+			if (d > 0.85 || Math.abs(p.pos.y - i.pos.y) > 1.6) return true;
 			i.object.removeFromParent();
 			this.fx.emit(i.object.position, {count: 10, color: i.color, speed: 2.5});
 			const blend = BLENDS[i.kind];
@@ -835,7 +964,17 @@ export class Game {
 		else if (c > 110) this.think('wired');
 		this.bannerTime = (this.bannerTime ?? 0) - dt;
 		if (this.bannerTime < 0) $('banner').classList.remove('on');
+		this.updateMap(dt);
+		const {here, order, delivered} = this.rooms ?? {};
+		$('room').textContent = here && !this.interlude ? `${here.no} ${here.name}` : '';
+		$('order').textContent = order && !delivered && !this.interlude ? `Side job: coffee to ${order.no} ${order.name}` : '';
 		const foe = this.boss ?? this.machine;
+		if (!foe) {
+			$('target').className = '';
+			$('nose').style.display = 'none';
+			$('noseword').textContent = '';
+			return;
+		}
 		$('target').className = this.boss || (!foe.dead && foe.hp < foe.max) ? 'on' : '';
 		$('targetname').textContent = this.boss ? 'The Red Coffee Machine, extra large' : 'The Red Coffee Machine';
 		$('targetbar').style.transform = `scaleX(${clamp(foe.hp / foe.max, 0, 1)})`;
