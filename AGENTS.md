@@ -1,0 +1,41 @@
+# AGENTS.md
+
+Instructions for AI agents and people working in this repository.
+
+## Git: always push to main
+
+- **Always commit to `main` and push to `origin main`.** No feature branches and no pull requests, unless the owner asks for one.
+- Run `npm run build` before you push. Every push to `main` deploys to GitHub Pages.
+- If the push is rejected, run `git pull --rebase origin main` and push again. Never force-push.
+- After pushing, check the deploy: `gh run watch` or `gh run list --limit 1`.
+
+Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm install` | Install dependencies |
+| `npm run dev` | Dev server on <http://localhost:3334> |
+| `npm run dev:vr` | HTTPS dev server on the local network, for testing on a headset |
+| `npm run build` | Production build into `dist/` |
+| `npm run assets [path]` | Rebuild `public/models` from a checkout of the original game |
+
+## Layout
+
+- `src/game/game.js`: game state, floors, items, shots, HUD
+- `src/game/world.js`: loads a floor, collision (BVH), kickable doors, the boss arena
+- `src/game/nav.js`: walkable grid and pathfinding. Everything is placed on this grid, so it is always reachable
+- `src/game/actors.js`, `boss.js`: the machine, mimics, chairs and the final boss
+- `src/game/player.js`, `input.js`: movement; keyboard and mouse, touch, gamepad and WebXR
+- `src/game/text.js`: all jokes, floor twists and power-up names
+- `tools/bot.js`: plays the whole game by itself. `tools/stage.js`: jumps to a floor
+
+## Rules of thumb
+
+- The game must stay fully playable with only a keyboard and mouse. VR, touch and gamepad are extras.
+- Keep asset paths relative (`./models/…`). The site is served from a sub-path.
+- Use the seeded `rng` for anything that decides a floor's layout. The same seed must give everyone the same hunt.
+- Flashing and shaking effects must respect the "Reduce shaking and swaying" setting (`player.calm`).
+- After gameplay changes, run the bot in the dev server's console:
+  `const {runBot} = await import('/tools/bot.js'); await runBot(hunt)`

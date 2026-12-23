@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+	<title>The Hunt For The Red Coffee Machine 2</title>
+	<meta name="description" content="The red coffee machine grew legs. Chase it up five floors, armed with a portafilter. Plays in the browser on desktop, phone and VR.">
+	<meta name="theme-color" content="#c91d1b">
+	<meta property="og:title" content="The Hunt For The Red Coffee Machine 2">
+	<meta property="og:description" content="The red coffee machine grew legs. Chase it up five floors, armed with a portafilter.">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="https://krugou.github.io/thehuntfortheredcoffeemachine2/">
+	<meta property="og:image" content="https://krugou.github.io/thehuntfortheredcoffeemachine2/cover.jpg">
+	<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☕</text></svg>">
+	<script type="module" src="./src/main.js"></script>
+</head>
+<body data-screen="title">
+	<canvas id="view" aria-label="Game view"></canvas>
+
+	<main id="title" class="screen">
+		<h1><span class="small">The Hunt For The</span><span class="big">Red Coffee Machine</span><span class="two" aria-label="2">2</span></h1>
+		<p class="lede">It grew legs. Chase it up the building, armed with a portafilter. Caffeine is your health, your speed and your ammo.</p>
+		<div class="actions">
+			<button id="start" class="primary">Start the hunt</button>
+			<button id="vr" hidden>Play in VR</button>
+			<button id="shuffle">New random hunt</button>
+		</div>
+		<p id="seedline" class="seedline"></p>
+		<div class="columns">
+			<section>
+				<h2>Controls</h2>
+				<dl id="controls"></dl>
+			</section>
+			<section>
+				<h2>Your best times</h2>
+				<ol id="scores"></ol>
+			</section>
+		</div>
+		<p class="fine"><a href="https://github.com/Krugou/thehuntfortheredcoffeemachine2">Source and credits</a> · <a href="https://thehuntfortheredcoffeemachine.web.app">Play the original</a></p>
+	</main>
+
+	<div id="hud" aria-hidden="true">
+		<div class="corner"><b id="floor"></b><span id="goal"></span></div>
+		<div id="clock"></div>
+		<div id="target"><span id="targetname"></span><i><i id="targetbar"></i></i></div>
+		<div id="cross"></div>
+		<div id="banner"><b></b><span></span></div>
+		<p id="subtitle"></p>
+		<div id="blend"></div>
+		<div id="nose"><span id="noseword"></span><i><i id="nosebar"></i></i></div>
+		<div id="caffeine"><span><b id="cafnum"></b> mg caffeine</span><i><i id="cafbar"></i></i></div>
+	</div>
+	<div id="touch">
+		<div id="stick"><i></i></div>
+		<button id="t-fire">Fire</button><button id="t-jump">Jump</button><button id="t-sniff">Sniff</button><button id="t-pause" aria-label="Pause">II</button>
+	</div>
+
+	<div id="lift" class="screen"><div class="doors"></div><div class="panel"><b id="liftnum"></b><p id="lifttext"></p></div></div>
+
+	<div id="pause" class="screen">
+		<div class="card">
+			<h2>Coffee break</h2>
+			<label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
+			<label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
+			<label class="check"><input id="calm" type="checkbox"> Reduce shaking and swaying</label>
+			<div class="actions"><button id="resume" class="primary">Resume</button><button id="quit">Quit to title</button></div>
+		</div>
+	</div>
+
+	<div id="end" class="screen">
+		<div class="card wide">
+			<canvas id="latte" width="720" height="720" aria-label="Your route poured as latte art"></canvas>
+			<div>
+				<h2>Finally, coffee.</h2>
+				<p id="endtime"></p>
+				<dl id="stats"></dl>
+				<p id="verdict"></p>
+				<div class="actions"><button id="again" class="primary">Hunt again</button><button id="share">Copy challenge link</button><button id="save">Save latte art</button></div>
+			</div>
+		</div>
+	</div>
+	<div id="fade"></div>
+	<noscript>This game needs JavaScript and WebGL.</noscript>
+</body>
+</html>
