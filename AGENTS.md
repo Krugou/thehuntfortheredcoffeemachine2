@@ -28,7 +28,7 @@ Live site: <https://krugou.github.io/thehuntfortheredcoffeemachine2/>
 - `src/game/nav.js`: walkable grid and pathfinding. Everything is placed on this grid, so it is always reachable
 - `src/game/actors.js`, `boss.js`: the machine, mimics, chairs and the final boss
 - `src/game/player.js`, `input.js`: movement; keyboard and mouse, touch, gamepad and WebXR
-- `src/game/text.js`: all jokes, floor twists and power-up names
+- `src/game/text.js`: the script, floor twists and power-up names. Tone: film noir detective story. The detective narrates in the past tense (`CASE`), the machine taunts (`TAUNTS`). Goals and tips stay plain, so players know what to do
 - `tools/bot.js`: plays the whole game by itself. `tools/stage.js`: jumps to a floor
 
 ## Rules of thumb

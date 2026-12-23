@@ -7,7 +7,7 @@ import {Input} from './input.js';
 import {drawLatte} from './latte.js';
 import {loadModel, normalise} from './models.js';
 import {Player} from './player.js';
-import {BLENDS, LIFT, MUTATORS, TAUNTS} from './text.js';
+import {BLENDS, CASE, MUTATORS, TAUNTS} from './text.js';
 import {clamp, COLORS, damp, flatDist, formatTime, makeRng, storage, todaySeed} from './util.js';
 import {VrHud} from './vrhud.js';
 import {makeBean, World} from './world.js';
@@ -65,6 +65,8 @@ export class Game {
 		this.items = [];
 		this.state = 'title';
 		this.token = 0;
+		this.lines = [];
+		this.told = new Set();
 		this.clock = 0;
 		this.slowmo = 1;
 		this.hurt = 0;
@@ -195,6 +197,7 @@ export class Game {
 		this.chairs = 0;
 		this.paths = [];
 		this.finished = false;
+		this.told = new Set();
 		this.player.caffeine = 85;
 		$('share').textContent = 'Copy challenge link';
 		this.goTo(0);
@@ -207,7 +210,7 @@ export class Game {
 		audio.halted = false;
 		audio.play(null);
 		audio.near(null, 0);
-		window.speechSynthesis?.cancel();
+		this.hush();
 	}
 
 	clearLevel() {
@@ -233,15 +236,19 @@ export class Game {
 		this.levelIndex = index;
 		this.show('lift');
 		$('liftnum').textContent = level.boss ? '∞' : level.id;
-		$('lifttext').textContent = LIFT[index % LIFT.length];
+		const [chapter, opening] = CASE.lift[index];
+		$('chapter').textContent = chapter;
+		$('lifttext').textContent = opening;
+		this.hush();
+		audio.say(opening, 'detective');
 		$('fade').classList.remove('on');
-		$('subtitle').textContent = '';
 		this.asleep = false;
 		audio.near(null, 0);
 		audio.ding();
-		this.vrHud.message('Going up', level.name, 4);
+		this.vrHud.message(chapter, opening, 6);
 		this.clearLevel();
-		const shown = new Promise(r => setTimeout(r, 1700));
+		// Time to read the chapter card. Any key or click skips it.
+		const shown = new Promise(r => { this.skip = r; setTimeout(r, 8500); });
 		try {
 			const mutator = this.plan[index];
 			const rng = makeRng(`${this.seed}/${level.id}`);
@@ -268,12 +275,16 @@ export class Game {
 			this.show('play');
 			this.last = performance.now();
 			$('floor').textContent = level.name;
-			this.goal(level.boss ? 'Aim for the eyes. Jump the waves.' : 'Find the real red machine');
+			this.goal(level.boss ? 'Aim for the eyes. Jump the waves.' : 'Find the red machine');
 			audio.play(level.boss ? 'boss' : mutator === 'disco' ? 'disco' : world.def.music);
 			if (level.boss) {
 				this.banner('Floor infinity', 'This floor is not on the floor plan');
-				this.say(pickLine(TAUNTS.boss));
-			} else this.banner(MUTATORS[mutator].name, MUTATORS[mutator].tip);
+				this.narrate(CASE.scene.boss);
+				this.say(pickLine(TAUNTS.boss), true, true);
+			} else {
+				this.banner(MUTATORS[mutator].name, MUTATORS[mutator].tip);
+				this.narrate(CASE.scene[mutator]);
+			}
 			// Tabbed away during the lift ride: wait for the player.
 			if (document.hidden && !this.renderer.xr.isPresenting) this.pause();
 		} catch (err) {
@@ -441,6 +452,7 @@ export class Game {
 		audio.scream();
 		audio.power();
 		this.say(pickLine(TAUNTS.down));
+		this.narrate(pickLine(CASE.down));
 		this.goal('It took the lift. Follow it.');
 		this.banner('It got away', 'The lifts are open. Follow the green light');
 		this.liftField = nav.field(lifts[1].x, lifts[1].z);
@@ -467,10 +479,11 @@ export class Game {
 			a.object.removeFromParent();
 		}
 		this.actors = [];
-		this.say('Fine. You win. One sugar or two?');
+		this.say(TAUNTS.beaten);
+		this.narrate(CASE.won);
 		this.goal('Drink');
 		const {token} = this;
-		setTimeout(() => { if (token === this.token) this.finish(); }, 4200);
+		setTimeout(() => { if (token === this.token) this.finish(); }, 8500);
 	}
 
 	finish() {
@@ -486,11 +499,13 @@ export class Game {
 		scores.push({time: this.time, seed: this.seed});
 		scores.sort((a, b) => a.time - b.time);
 		storage.set('scores', scores.slice(0, 10));
-		const art = 'The latte art is your route through the building.';
-		$('verdict').textContent = !this.rival ? (record ? `A new personal best. ${art}` : art)
+		const art = `${CASE.verdict} The latte art is the route I took.`;
+		$('verdict').textContent = !this.rival ? (record ? `${CASE.record} ${art}` : art)
 			: this.time < this.rival ? `Challenge won by ${(this.rival - this.time).toFixed(1)} seconds.`
 				: `Challenge lost by ${(this.time - this.rival).toFixed(1)} seconds. Decaf for you.`;
-		this.vrHud.message('Finally, coffee.', `Your time: ${time}. Pull the trigger to hunt again`, 9999);
+		this.vrHud.message('Case closed', `Your time: ${time}. Pull the trigger to hunt again`, 9999);
+		this.hush();
+		audio.say(CASE.verdict, 'detective');
 		this.vrWait = 1.5;
 		this.show('end');
 		this.input.reset();
@@ -502,7 +517,9 @@ export class Game {
 		this.asleep = true;
 		this.naps++;
 		$('fade').classList.add('on');
-		this.say('Zzz. The nap costs you 20 seconds.');
+		this.hush();
+		this.narrate(CASE.nap);
+		this.banner('Asleep', 'The nap costs you 20 seconds');
 		const {token} = this;
 		setTimeout(() => {
 			if (token !== this.token) return;
@@ -516,11 +533,43 @@ export class Game {
 		}, 1600);
 	}
 
-	say(text) {
-		$('subtitle').textContent = text;
-		this.subtitleTime = 3.4;
-		this.vrHud.caption(text);
-		audio.say(text);
+	/** The machine speaks. Chatter gives way to whoever is talking; `queue` waits for its turn. */
+	say(text, important = true, queue = false) {
+		if (this.line && !important) return;
+		if (this.line && (queue || this.line.who === 'detective')) this.lines = [{text, who: 'machine'}, ...this.lines].slice(0, 2);
+		else this.speak({text, who: 'machine'});
+	}
+
+	/** The detective thinks out loud, after the current line. */
+	narrate(text) {
+		const line = {text, who: 'detective'};
+		if (this.line) this.lines = [...this.lines, line].slice(-2);
+		else this.speak(line);
+	}
+
+	/** A thought the detective has once per hunt, and only when nobody is talking. */
+	think(key) {
+		if (this.told.has(key) || this.line) return;
+		this.told.add(key);
+		this.narrate(Array.isArray(CASE[key]) ? pickLine(CASE[key]) : CASE[key]);
+	}
+
+	speak(line) {
+		this.line = line;
+		this.lineTime = 1.4 + line.text.length * 0.058;
+		const el = $('subtitle');
+		el.className = line.who;
+		el.textContent = line.text;
+		this.vrHud.caption(line.text, this.lineTime);
+		audio.say(line.text, line.who);
+	}
+
+	hush() {
+		this.line = null;
+		this.lines = [];
+		$('subtitle').textContent = '';
+		window.speechSynthesis?.cancel();
+		window.speechSynthesis?.resume();
 	}
 
 	goal(text) { $('goal').textContent = text; }
@@ -539,11 +588,13 @@ export class Game {
 		this.show('pause');
 		this.input.reset();
 		audio.pause(true);
+		window.speechSynthesis?.pause();
 	}
 
 	resume() {
 		if (this.state !== 'pause') return;
 		audio.pause(false);
+		window.speechSynthesis?.resume();
 		this.input.lock();
 		this.last = performance.now();
 		this.show('play');
@@ -631,7 +682,7 @@ export class Game {
 			p.vel.set(0, 2, 0);
 			this.safe = 0;
 			this.hurtPlayer(15, {x: Math.sin(a) * 30, z: Math.cos(a) * 30});
-			this.say('Mind the rim.');
+			this.say(TAUNTS.fall);
 		}
 
 		this.fieldTimer = (this.fieldTimer ?? 0) - real;
@@ -775,8 +826,13 @@ export class Game {
 		$('cross').className = this.marker > 0 ? 'hit' : '';
 		$('cross').style.transform = this.mutator === 'disco' ? `scale(${1 + audio.pulse * 0.9})` : '';
 		$('blend').textContent = this.blend ? `${BLENDS[this.blend].name} ${Math.ceil(this.blendTime)}` : '';
-		this.subtitleTime = (this.subtitleTime ?? 0) - dt;
-		if (this.subtitleTime < 0) $('subtitle').textContent = '';
+		if (this.line && (this.lineTime -= dt) < 0) {
+			this.line = null;
+			$('subtitle').textContent = '';
+			if (this.lines.length) this.speak(this.lines.shift());
+		}
+		if (c < 28) this.think('low');
+		else if (c > 110) this.think('wired');
 		this.bannerTime = (this.bannerTime ?? 0) - dt;
 		if (this.bannerTime < 0) $('banner').classList.remove('on');
 		const foe = this.boss ?? this.machine;

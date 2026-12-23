@@ -24,6 +24,9 @@ export class Input {
 				game.pause();
 			}
 		});
+		const skip = () => { if (game.state === 'lift') game.skip?.(); };
+		addEventListener('keydown', skip);
+		addEventListener('pointerdown', skip);
 		addEventListener('keyup', e => player.keys.delete(e.code));
 		addEventListener('blur', () => { this.reset(); if (!inVr()) game.pause(); });
 		document.addEventListener('visibilitychange', () => { if (document.hidden && !inVr()) game.pause(); });
@@ -146,6 +149,7 @@ export class Input {
 			c.addEventListener('connected', e => { c.userData.source = e.data; this.assignHands(); });
 			c.addEventListener('disconnected', () => { c.userData.source = null; });
 			c.addEventListener('selectstart', () => {
+				if (game.state === 'lift') { game.skip?.(); return; }
 				if (game.state === 'end' && game.vrWait < 0) { game.leave(); game.begin(); return; }
 				if (c === this.right) game.player.firing = true; else game.sniff();
 			});

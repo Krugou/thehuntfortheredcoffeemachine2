@@ -25,7 +25,7 @@ export class VrHud {
 		this.dirty = true;
 	}
 
-	caption(text) { if (this.time <= 0) this.message('', text, 3); }
+	caption(text, seconds = 3) { if (this.time <= 0) this.message('', text, seconds); }
 
 	update(dt, game) {
 		this.group.visible = game.renderer.xr.isPresenting;
@@ -39,7 +39,13 @@ export class VrHud {
 				g.font = '90px "Bowlby One", sans-serif';
 				g.fillText(this.title, 512, 120, 980);
 				g.font = '600 50px "Barlow Condensed", sans-serif';
-				g.fillText(this.sub, 512, 220, 980);
+				// Noir runs to two or three lines.
+				const rows = [''];
+				for (const word of this.sub.split(' ')) {
+					const row = `${rows.at(-1)} ${word}`.trim();
+					if (g.measureText(row).width > 960) rows.push(word); else rows[rows.length - 1] = row;
+				}
+				rows.slice(0, 3).forEach((row, i) => g.fillText(row, 512, (this.title ? 180 : 100) + i * 52));
 			});
 		}
 		this.status.mesh.visible = game.state === 'play';

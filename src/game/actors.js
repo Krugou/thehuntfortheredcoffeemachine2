@@ -166,7 +166,7 @@ export class Machine extends Actor {
 				this.flee();
 			}
 			this.lineTimer -= dt;
-			if (this.lineTimer < 0 && d < 30) { this.lineTimer = 16 + Math.random() * 12; game.say(pickLine(TAUNTS.idle)); }
+			if (this.lineTimer < 0 && d < 30) { this.lineTimer = 16 + Math.random() * 12; game.say(pickLine(TAUNTS.idle), false); }
 		} else if (this.state === 'run') {
 			this.runTime += dt;
 			if (!this.way || flatDist(this.way, this.pos) < 0.15) this.way = game.world.nav.next(this.route, this.pos.x, this.pos.z);
@@ -193,9 +193,10 @@ export class Machine extends Actor {
 		if (!this.called && this.hp < this.max / 2) {
 			// Half empty: call for seating.
 			this.called = true;
-			this.game.say('Chairs! Assemble!');
+			this.game.say(TAUNTS.chairs);
+			this.game.think('half');
 			for (let i = 0; i < 2; i++) this.game.spawnChair(this.game.world.nav.random(Math.random, this.field, 1.5, 6), true);
-		} else if (Math.random() < 0.2) this.game.say(pickLine(TAUNTS.hit));
+		} else if (Math.random() < 0.2) this.game.say(pickLine(TAUNTS.hit), false);
 		if (this.state !== 'run') { audio.scream(); this.flee(); }
 	}
 }
@@ -225,6 +226,7 @@ export class Mimic extends Actor {
 		audio.burst();
 		game.fx.emit(tmp.set(this.pos.x, 1, this.pos.z), {count: 40, color: 0xe8501c, speed: 7, size: 0.1});
 		game.say(pickLine(TAUNTS.mimic));
+		game.think('mimic');
 		if (trap && game.player.scale > 0.8) { game.hurtPlayer(12, this.pos); game.spawnChair(this.pos, true); }
 		game.dropBeans(this.pos, 4);
 	}
@@ -269,7 +271,7 @@ export class Chair extends Actor {
 		const awake = this.state !== 'sit';
 		for (const e of this.eyes) e.visible = awake;
 		if (this.state === 'sit') {
-			if (d < 7.5 && p.scale > 0.8 && game.world.canSee(tmp.set(this.pos.x, 0.9, this.pos.z).clone(), p.eye)) { this.state = 'wake'; audio.wake(); }
+			if (d < 7.5 && p.scale > 0.8 && game.world.canSee(tmp.set(this.pos.x, 0.9, this.pos.z).clone(), p.eye)) { this.state = 'wake'; audio.wake(); game.think('chair'); }
 		} else if (this.state === 'wake') {
 			this.wake -= dt;
 			this.object.rotation.z = Math.sin(this.t * 50) * 0.12;

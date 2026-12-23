@@ -151,13 +151,17 @@ class Audio2 {
 		}
 	}
 
-	say(text) {
+	say(text, who = 'machine') {
 		if (!this.volume || !window.speechSynthesis) return;
 		speechSynthesis.cancel();
 		const u = new SpeechSynthesisUtterance(text);
 		u.lang = 'en-GB';
-		u.pitch = 0.2;
-		u.rate = 1.1;
+		// The detective is slow and low; the machine rasps. A male English voice suits both, if there is one.
+		const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('en'));
+		u.voice = voices.find(v => /\b(guy|david|mark|daniel|ryan|george|male)\b/i.test(v.name)) ?? voices[0] ?? null;
+		if (u.voice) u.lang = u.voice.lang;
+		u.pitch = who === 'detective' ? 0.6 : 0.1;
+		u.rate = who === 'detective' ? 0.98 : 1.1;
 		u.volume = this.volume * 0.8;
 		speechSynthesis.speak(u);
 	}

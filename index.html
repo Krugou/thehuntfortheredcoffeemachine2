@@ -19,7 +19,7 @@
 
 	<main id="title" class="screen">
 		<h1><span class="small">The Hunt For The</span><span class="big">Red Coffee Machine</span><span class="two" aria-label="2">2</span></h1>
-		<p class="lede">It grew legs. Chase it up the building, armed with a portafilter. Caffeine is your health, your speed and your ammo.</p>
+		<p class="lede">The coffee was gone, and so was the machine. It grew legs. I had a portafilter and a long night. In this building, caffeine is your health, your speed and your ammo.</p>
 		<div class="actions">
 			<button id="start" class="primary">Start the hunt</button>
 			<button id="vr" hidden>Play in VR</button>
@@ -55,11 +55,11 @@
 		<button id="t-fire">Fire</button><button id="t-jump">Jump</button><button id="t-sniff">Sniff</button><button id="t-pause" aria-label="Pause">II</button>
 	</div>
 
-	<div id="lift" class="screen"><div class="doors"></div><div class="panel"><b id="liftnum"></b><p id="lifttext"></p></div></div>
+	<div id="lift" class="screen"><div class="doors"></div><div class="panel"><b id="liftnum"></b><h2 id="chapter"></h2><p id="lifttext"></p><p class="skip">Press any key to go on</p></div></div>
 
 	<div id="pause" class="screen">
 		<div class="card">
-			<h2>Coffee break</h2>
+			<h2>The case can wait</h2>
 			<label>Volume <input id="volume" type="range" min="0" max="1" step="0.05"></label>
 			<label>Look speed <input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label>
 			<label class="check"><input id="calm" type="checkbox"> Reduce shaking and swaying</label>
@@ -71,7 +71,7 @@
 		<div class="card wide">
 			<canvas id="latte" width="720" height="720" aria-label="Your route poured as latte art"></canvas>
 			<div>
-				<h2>Finally, coffee.</h2>
+				<h2>Case closed</h2>
 				<p id="endtime"></p>
 				<dl id="stats"></dl>
 				<p id="verdict"></p>

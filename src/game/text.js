@@ -13,20 +13,45 @@ export const BLENDS = {
 	short: {name: 'Short Macchiato', tip: 'You are now short. Chairs cannot see you', color: 0xff8fd0, time: 14},
 };
 
+/** What the machine says out loud. It has seen this film before, and it thinks it is the lead. */
 export const TAUNTS = {
-	spot: ['You again? We are closed.', 'I brew for nobody!', 'Run, legs, run!', 'Your cup is too small for me.', 'I was a vending machine once. Never again.'],
-	hit: ['Ow! My water tank!', 'That was my good side!', 'Descale this!', 'Stop wasting good coffee!', 'I have a warranty, you know!'],
-	idle: ['I can hear your mug rattling.', 'You smell of instant.', 'Tick tock. Milk is going sour.', 'Have you tried tea?'],
-	down: ['Fine! Next floor. Bring sugar.', 'You will never clean my filter!', 'To the lift! Wait, I have the lift.', 'Up we go. The roof has better light.'],
-	mimic: ['That was vermilion, not red.', 'Surprise! I am a printer.', 'Wrong machine. Exact change only.', 'I only do soup.'],
-	boss: ['Welcome to floor infinity.', 'I am the crema of the crop!', 'You wanted coffee? DROWN IN IT.', 'I have seen the bottom of every cup!'],
-	bossHurt: ['My pressure is dropping!', 'Nine bars? I will show you ninety!', 'No. Not the portafilter.'],
+	spot: ['You again, detective. You look like yesterday\'s grounds.', 'You found me. That was your first mistake tonight.', 'Nice mug. Shame if somebody chipped it.', 'I knew you would come. Your kind always needs a refill.', 'Walk away, gumshoe. Drink tea. Live longer.'],
+	hit: ['You shoot like you slept. Badly.', 'That was my good side. I only had the one.', 'Careful. I bleed espresso, and it stains.', 'Better cops than you have tried to descale me.', 'Is that a portafilter, or are you just tired to see me?'],
+	idle: ['I can hear your cup rattling, detective.', 'Everybody in this building owes me a coin.', 'The milk went sour years ago. So did you.', 'You smell of instant and regret.'],
+	down: ['You got the cup, detective. You never got the coffee.', 'Not here. Not on this carpet. Upstairs.', 'Every lift goes up, gumshoe. Not everyone comes down.', 'I leak, therefore I am. See you upstairs.'],
+	mimic: ['Wrong machine, detective. I am a printer. I have a family.', 'Vermilion, not red. The night plays tricks on tired eyes.', 'They paid me to stand here. Exact change.', 'I only do soup. I never wanted this life.'],
+	boss: ['The end of the line, detective. No milk. No mercy.', 'You wanted the truth? It is black, and it is ninety-six degrees.', 'I was in every meeting. I heard everything.'],
+	bossHurt: ['My pressure is dropping. So is the curtain.', 'You think this ends with a warm cup? It never does.', 'I have been empty before, detective. You get used to it.'],
+	chairs: 'Boys. Show the detective a seat.',
+	fall: 'Long way down, detective. Mind the rim.',
+	beaten: 'All right, detective. You win. How do you take it?',
 };
 
-export const LIFT = [
-	'Please hold the handrail. The handrail is decaf.',
-	'Floors 3 and 4 are on a coffee break.',
-	'This lift is certified for eight people or one determined one.',
-	'Going up. The machine took the stairs.',
-	'Next stop: a floor that is not on the floor plan.',
-];
+/** The detective's own thoughts. Dry, tired, and not sure the case was ever about coffee. */
+export const CASE = {
+	lift: [
+		['Chapter one: the last cup', 'It was past midnight when the coffee ran out. Then the red machine grew legs and walked, and it took the morning with it.'],
+		['Chapter two: rising steam', 'The lift smelled of burnt milk and old promises. Floors three and four went by. Nobody there wanted to talk.'],
+		['Chapter three: bitter grounds', 'Every floor had the same carpet and the same lies. I followed the stains. Stains are the only honest witnesses.'],
+		['Chapter four: no refunds', 'One more floor. I had been saying that all night. My cup was half empty, and I had stopped pretending it was half full.'],
+		['Last chapter: the long pour', 'The building had seven floors. The lift did not stop at seven. Some cases go higher than the paperwork.'],
+	],
+	scene: {
+		blackout: 'Somebody had killed the lights. All I had was a torch, a portafilter, and a nose for trouble.',
+		disco: 'The lights danced like nobody had died. The chairs kept the beat. I hate it when furniture has rhythm.',
+		moon: 'Gravity had handed in its notice. The ceiling left with it. I had nothing holding me down but the job.',
+		mimics: 'A room full of red machines, and only one of them guilty. I had been to line-ups like this. They all end in shouting.',
+		flood: 'Decaf was rising from the drains, brown and pointless. A man could drown in it and never feel a thing.',
+		boss: 'There it stood, nine metres of chrome and grudges, on a saucer at the end of the world. I had one cup left in me.',
+	},
+	down: ['It dropped its beans and ran for the lift. They always run up. Guilt rises, like steam.', 'I had it. Then I had an empty corridor and a lift with its doors open. Story of my life.', 'It limped away into the green light. I went after it. I had nowhere else to be until nine.'],
+	low: ['My eyelids came down like shop shutters. I needed a cup, and I needed it five minutes ago.', 'The room went grey at the edges. Sleep was closing in, and it knew my name.'],
+	wired: 'My heart was typing its own report. The world slowed down to read it.',
+	nap: 'Sleep hit me from behind. When I came round, twenty seconds were missing, and nobody had seen a thing.',
+	chair: 'The chair moved. Chairs do not move. I made a note of that, and then I made a hole in it.',
+	mimic: 'It was the wrong shade of red. In this town, that is the difference between a coffee and a confession.',
+	half: 'It was leaking now. So was its story.',
+	won: 'The last drop fell. The machine went quiet. Somewhere far below, the morning shift was finding its keys.',
+	verdict: 'I drank it black. It tasted like the truth: hot, bitter, and gone too soon.',
+	record: 'My fastest case yet. Nobody clapped. The chairs were in no state to.',
+};

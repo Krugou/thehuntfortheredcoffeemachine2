@@ -23,6 +23,7 @@ A keyboard and mouse are all you need.
 
 ## What is new
 
+- **A film noir case.** A tired detective narrates the hunt, chapter by chapter, and the machine talks back.
 - **One resource.** Caffeine is your health, speed and ammo. Run out and you fall asleep. Go past 110 mg and the world slows down.
 - **The machine flees**, through doors if needed, and calls the office chairs for help.
 - **Mimics** look like the machine but are slightly too orange.
