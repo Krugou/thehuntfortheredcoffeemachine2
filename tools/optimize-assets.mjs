@@ -17,20 +17,17 @@ const io = new NodeIO().registerExtensions(ALL_EXTENSIONS)
 
 // [source, output name, triangle ratio, max error relative to the mesh's size]
 const jobs = [
-	['floors/2ndfloor/2thfloor', '2-floor'], ['floors/2ndfloor/2thwalls', '2-walls'],
-	['floors/2ndfloor/2thdoors', '2-doors'], ['floors/2ndfloor/2thlockers', '2-lockers'],
-	['floors/2ndfloor/2thpillars', '2-pillars'], ['floors/2ndfloor/2thOutsideDoors', '2-outside'],
+	['floors/2ndfloor/2thlockers', '2-lockers'],
+	['floors/2ndfloor/2thpillars', '2-pillars'], 
 	['floors/2ndfloor/2thtuolit', '2-chairs', 0.15, 0.002],
 	['objects/sohva/sohva', '2-sofa', 0.04, 0.004], ['objects/bigdesk/bigdesk', '2-desk'],
-	['floors/5thfloor/5thfloor', '5-floor'], ['floors/5thfloor/5thwalls', '5-walls'],
-	['floors/5thfloor/5thfurnituregroup', '5-furniture', 0.1, 0.02],
 	['floors/6thfloor/6thfloor', '6-floor'], ['floors/6thfloor/6thwalls', '6-walls'],
 	['floors/6thfloor/6thdoors', '6-doors'],
 	['floors/6thfloor/smalldeskAndChairgroup1', '6-desks', 0.08, 0.0006],
 	['floors/7thfloor/smalldeskAndChairgroup1', '7-desks', 0.08, 0.0006],
 	['floors/7thfloor/smalldeskAndChairgroup2', '7-desks2', 0.08, 0.0006],
 	['objects/coffeemachine/coffeemachinetable', '7-table'],
-	['objects/kitchen/kitchen', 'kitchen'], ['objects/hissi/hissi', 'elevator'],
+	['objects/kitchen/kitchen', 'kitchen'], 
 	['objects/hissi/hissiup', 'button-up'],
 	['objects/low_poly_coffee_machine/scene', 'machine'],
 	['objects/tuoli/tuolisizecorrected', 'chair', 0.2, 0.02],
