@@ -408,6 +408,7 @@ export class Game {
 		for (let i = 0; i < 34; i++) {
 			at = this.world.nav.next(field, at.x, at.z);
 			if (!at) break;
+			if (i < 3) continue; // too close to the camera
 			const pos = new THREE.Vector3(at.x, 0.5 + Math.sin(i * 0.7) * 0.15, at.z);
 			setTimeout(() => { if (token === this.token) this.fx.emit(pos, {count: 3, color, speed: 0.25, grav: -0.35, size: 0.1, life: 2.2}); }, i * 35);
 		}
