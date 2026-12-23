@@ -65,6 +65,8 @@ export class Input {
 		if (this.touch) return;
 		this.touch = true;
 		document.body.classList.add('touching');
+		// On a phone these share one column with the goals, so that nothing can cover anything.
+		document.querySelector('.corner').append($('caffeine'), $('blend'));
 		this.game.refreshTitle();
 	}
 
@@ -73,6 +75,7 @@ export class Input {
 		this.touch = false;
 		this.reset();
 		document.body.classList.remove('touching');
+		$('hud').append($('blend'), $('caffeine'));
 		this.game.refreshTitle();
 	}
 

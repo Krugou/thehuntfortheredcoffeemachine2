@@ -21,12 +21,14 @@ export function box(parent, mat, w, h, d, x, y, z) {
 	return m;
 }
 
-/** A lift you can walk into. Origin: middle of the doorway at floor level, cab towards +x. */
+/** A lift you can walk into. Origin: middle of the doorway at floor level. The cab lies towards +x, or towards -x when side is -1. */
 export class Lift {
-	constructor(x, z) {
+	constructor(x, z, {side = 1, goods = false} = {}) {
+		this.side = side;
 		this.origin = new THREE.Vector3(x, 0, z);
 		this.group = new THREE.Group();
 		this.group.position.copy(this.origin);
+		this.group.rotation.y = side > 0 ? 0 : Math.PI;
 		this.open = 0;
 		this.target = 0;
 		const g = this.group;
@@ -70,6 +72,16 @@ export class Lift {
 			m.rotation.y = ry;
 			g.add(m);
 		}
+		if (goods) {
+			// The goods lift. Somebody has been moving sacks at night.
+			const sack = new THREE.MeshStandardMaterial({color: 0x9a7444, roughness: 1});
+			for (const [px, py, pz, s] of [[1.95, 0.24, -0.7, 0.36], [1.98, 0.22, 0.72, 0.33], [1.5, 0.2, -0.78, 0.3], [1.98, 0.66, -0.72, 0.31]]) {
+				const m = new THREE.Mesh(new THREE.SphereGeometry(s, 14, 10), sack);
+				m.scale.y = 0.72;
+				m.position.set(px, py, pz);
+				g.add(m);
+			}
+		}
 		this.setSign('–');
 		this.setScreen('Going up');
 		this.update(0);
@@ -103,38 +115,41 @@ export class Lift {
 		this.screenTex.needsUpdate = true;
 	}
 
+	/** How far into the cab an x is, whichever way the cab faces. */
+	depth(x) { return (x - this.origin.x) * this.side; }
+
 	/** Is this position in the cab, clear of the doors? */
 	contains(p, margin = 0.45) {
-		return p.x - this.origin.x > margin && p.x - this.origin.x < DEPTH && Math.abs(p.z - this.origin.z) < HALF;
+		return this.depth(p.x) > margin && this.depth(p.x) < DEPTH && Math.abs(p.z - this.origin.z) < HALF;
 	}
 
 	/** Floor under the cab and its doorway. */
 	covers(x, z, pad = 0) {
-		const lx = x - this.origin.x;
+		const lx = this.depth(x);
 		return !this.gone && lx > -pad && lx < DEPTH && Math.abs(z - this.origin.z) < HALF + 0.17;
 	}
 
 	collide(pos, r) {
 		if (this.gone || pos.y > 2.4) return;
-		const lx = pos.x - this.origin.x;
+		const lx = this.depth(pos.x);
 		const lz = pos.z - this.origin.z;
 		if (lx < -r || lx > DEPTH + 0.3 || Math.abs(lz) > HALF + 0.17) return;
 		if (lx < r) {
 			const half = GAP - r * 0.8;
 			if (this.open > 0.6 && Math.abs(lz) < GAP + 0.1) pos.z = this.origin.z + clamp(lz, -half, half);
-			else pos.x = this.origin.x + (lx < 0 ? -r : r);
+			else pos.x = this.origin.x + (lx < 0 ? -r : r) * this.side;
 			return;
 		}
-		pos.x = Math.min(pos.x, this.origin.x + DEPTH - r);
+		pos.x = this.origin.x + Math.min(lx, DEPTH - r) * this.side;
 		pos.z = this.origin.z + clamp(lz, -HALF + r, HALF - r);
 	}
 
 	/** Shots stop at the doors and at the cab walls. */
 	raycast(origin, dir, far) {
 		if (this.gone) return null;
-		const o = [origin.x - this.origin.x, origin.y, origin.z - this.origin.z];
-		const d = [dir.x, dir.y, dir.z];
-		const hit = (t, normal) => (t > 0 && t < far ? {distance: t, point: origin.clone().addScaledVector(dir, t), normal} : null);
+		const o = [this.depth(origin.x), origin.y, origin.z - this.origin.z];
+		const d = [dir.x * this.side, dir.y, dir.z];
+		const hit = (t, normal) => (t > 0 && t < far ? {distance: t, point: origin.clone().addScaledVector(dir, t), normal: normal.setX(normal.x * this.side)} : null);
 		const through = t => this.open > 0.6 && Math.abs(o[2] + d[2] * t) < GAP && o[1] + d[1] * t < 2.15;
 		if (o[0] <= 0) {
 			if (d[0] <= 0) return null;

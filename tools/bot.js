@@ -3,7 +3,7 @@
 // It uses the same movement, aim and fire code as a player, but steps time faster than real life.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false /* 'D' or 'E' */} = {}) {
+export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false /* 'D' or 'E' */, lift = null /* 0 to 3 */} = {}) {
 	const log = [];
 	const p = game.player;
 	game.input.lock = () => {};
@@ -34,7 +34,7 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 				p.move.y = 1;
 				const bean = game.actors.filter(a => !a.dead && a.s > way.s && a.pos.distanceTo(p.pos) < 7).toSorted((a, b) => a.s - b.s)[0];
 				if (bean && game.world.canSee(p.eye, bean.pos)) { face(bean.pos.x, bean.pos.z, bean.pos.y); p.firing = true; }
-			} else if (way.phase === 'open') { const o = way.lift.origin; const aside = Math.abs(p.pos.z - o.z) > 0.2 && p.pos.x > o.x; face(aside ? p.pos.x : o.x - 5, o.z); p.move.y = 1; }
+			} else if (way.phase === 'open') { const o = way.lift.origin; const aside = Math.abs(p.pos.z - o.z) > 0.2 && way.lift.depth(p.pos.x) > 0; face(aside ? p.pos.x : o.x - 5 * way.lift.side, o.z); p.move.y = 1; }
 			if (way.phase === 'swap' || way.phase === 'move' || way.phase === 'leave') await wait(way.phase === 'move' && i % 30 ? 0 : 5);
 		} else if (game.boss) {
 			const cup = game.items.toSorted((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
@@ -48,6 +48,7 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 			}
 		} else {
 			const nav = game.world.nav;
+			if (lift !== null && game.cleared && game.liftGoal !== lift) game.guideTo(lift);
 			const foe = game.actors.filter(a => a !== game.machine && a.state !== 'sit' && a.pos.distanceTo(p.pos) < 5 && a.rig === undefined && game.world.canSee(p.eye, a.pos.clone().setY(0.6)))[0];
 			const m = game.machine;
 			const eye = m.pos.clone().setY(0.9);
@@ -64,10 +65,12 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 				const w = nav.next(field, p.pos.x, p.pos.z);
 				if (m.dead && stairs) { const well = game.world.stairs.find(s => s.id === stairs) ?? game.world.stairs[0]; const q = nav.next(nav.field(well.x, well.z), p.pos.x, p.pos.z) ?? well; face(q.x, q.z); }
 				else {
-					const door = game.world.cabs[1].origin;
-					const near = m.dead && Math.abs(p.pos.z - door.z) < 0.35 && p.pos.x > door.x - 1.6;
-					if (near) face(door.x + 1.4, door.z);
-					else if (m.dead && Math.hypot(door.x - 0.9 - p.pos.x, door.z - p.pos.z) < 1.6) face(door.x - 0.9, door.z);
+					const cab = game.world.cabs[game.liftGoal ?? 1];
+					const door = cab.origin;
+					const front = door.x - 0.9 * cab.side;
+					const near = m.dead && Math.abs(p.pos.z - door.z) < 0.35 && cab.depth(p.pos.x) > -1.6;
+					if (near) face(door.x + 1.4 * cab.side, door.z);
+					else if (m.dead && Math.hypot(front - p.pos.x, door.z - p.pos.z) < 1.6) face(front, door.z);
 					else if (w) face(w.x, w.z);
 				}
 				p.move.y = 1;

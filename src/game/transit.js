@@ -16,8 +16,8 @@ export class CabWorld extends World {
 		this.cabs = [lift];
 		this.lifts = [];
 		this.ceiling = TOP;
-		this.spawn = lift.origin.clone().setX(lift.origin.x + 1.1);
-		this.spawnYaw = Math.PI / 2;
+		this.spawn = lift.origin.clone().setX(lift.origin.x + 1.1 * lift.side);
+		this.spawnYaw = (Math.PI / 2) * lift.side;
 		const c = document.createElement('canvas');
 		c.width = 64;
 		c.height = 256;
@@ -29,8 +29,8 @@ export class CabWorld extends World {
 		this.shaftTex.wrapT = THREE.RepeatWrapping;
 		this.shaftTex.colorSpace = THREE.SRGBColorSpace;
 		this.shaft = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.4), new THREE.MeshBasicMaterial({map: this.shaftTex}));
-		this.shaft.position.copy(lift.origin).add(new THREE.Vector3(-0.3, 1.5, 0));
-		this.shaft.rotation.y = Math.PI / 2;
+		this.shaft.position.copy(lift.origin).add(new THREE.Vector3(-0.3 * lift.side, 1.5, 0));
+		this.shaft.rotation.y = (Math.PI / 2) * lift.side;
 		this.group.add(lift.group, this.shaft);
 	}
 
@@ -70,6 +70,7 @@ export class CabWorld extends World {
 		sign.rotation.y = Math.PI / 2;
 		room.add(sign);
 		room.position.copy(this.lift.origin);
+		room.rotation.y = this.lift.group.rotation.y;
 		room.visible = false;
 		this.breakRoom = room;
 		this.group.add(room);
@@ -108,6 +109,7 @@ export class Ride {
 		this.job = game.build(this.next).then(w => { this.world = w; this.drawn = 0; }).catch(err => game.stuck(err));
 		game.hush();
 		game.narrate(CASE.lift[this.next][1]);
+		if (this.index === 3) { game.player.caffeine += 25; game.banner('Goods lift', 'The coffee sacks smell of 25 mg of caffeine'); }
 		this.phase = 'move';
 		this.t = 0;
 	}
@@ -116,7 +118,7 @@ export class Ride {
 		const {game, lift} = this;
 		const calm = game.player.calm ? 0.2 : 1;
 		this.t += dt;
-		game.lamp(lift.origin.x + 1.15, 2.2, lift.origin.z, 5);
+		game.lamp(lift.origin.x + 1.15 * lift.side, 2.2, lift.origin.z, 5);
 		if (this.phase === 'close') {
 			if (lift.open < 0.01) this.depart();
 			return;
@@ -158,7 +160,7 @@ export class Ride {
 		if (this.phase === 'visit') {
 			// The doors open, but you are not invited: stay in the cab.
 			const p = game.player;
-			p.pos.x = Math.max(p.pos.x, lift.origin.x + 0.4);
+			p.pos.x = lift.origin.x + Math.max(lift.depth(p.pos.x), 0.4) * lift.side;
 			this.cab.stare(this.t * 1.2 - 0.8);
 			if (this.t > 2.6) lift.target = 0;
 			if (this.t > 2.6 && lift.open < 0.01) {
@@ -183,8 +185,10 @@ export class Ride {
 		const lift = world.cabs[index];
 		lift.setSign(old.signText);
 		lift.setScreen(this.to === 8 ? 'Not on the plan' : `Floor ${this.to}`, world);
-		const pos = game.player.pos.clone().sub(old.origin).add(lift.origin);
-		game.arrive(this.next, world, {pos, yaw: game.player.yaw}).then(ok => {
+		// The boss floor has one lift, which may face the other way: then the player turns with the cab.
+		const turn = old.side * lift.side;
+		const pos = game.player.pos.clone().sub(old.origin).multiply(new THREE.Vector3(turn, 1, turn)).add(lift.origin);
+		game.arrive(this.next, world, {pos, yaw: game.player.yaw + (turn < 0 ? Math.PI : 0)}).then(ok => {
 			if (!ok) return;
 			this.lift = lift;
 			lift.target = 1;

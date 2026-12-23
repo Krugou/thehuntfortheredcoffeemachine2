@@ -77,19 +77,20 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 		font(color || r === order ? small * 1.1 : small * 0.85, 700);
 		g.fillText(r.no, x, y + small * 0.3);
 	}
-	const spot = (p, color, label) => {
+	const spot = (p, color, label, below = false) => {
 		const [x, y] = at(p.x, p.z);
 		g.fillStyle = color;
 		g.beginPath();
 		g.arc(x, y, W / 130, 0, 7);
 		g.fill();
 		font(small * 1.1, 700);
-		g.fillText(label, x, y - W / 90);
+		g.fillText(label, x, below ? y + W / 90 + small : y - W / 90);
 	};
 	for (const c of clues) spot(c, '#fff3b0', '?');
 	if (cleared) {
 		spot(world.lifts[1], '#4dff88', 'Lifts');
-		for (const s of world.stairs) spot(s, '#ffb347', `Stairs ${s.id}`);
+		if (world.lifts[3]) spot(world.lifts[3], '#4dff88', 'Lift 4');
+		for (const s of world.stairs) spot(s, '#ffb347', `Stairs ${s.id}`, true);
 	}
 	if (machine) spot(machine, '#ff3b22', 'Machine');
 	if (!player) return;

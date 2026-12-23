@@ -51,6 +51,16 @@ function nightTexture() {
 	return night;
 }
 
+/** Lift 4, the goods lift: in the same wall as stairwell E on every floor, its cab towards the west. */
+export const LIFT4 = [718, 1113];
+const LIFT_GAP = 1.86;
+
+/** The box to cut out of a model's wall for the front of lift 4. */
+export function liftBox() {
+	const {x, z} = toMetres(LIFT4);
+	return new THREE.Box3(new THREE.Vector3(x - 0.7, -1, z - LIFT_GAP / 2), new THREE.Vector3(x + 0.4, HEIGHT + 1, z + LIFT_GAP / 2));
+}
+
 /** Turns traced lines into walls with door openings, kickable doors and windows. */
 export function buildTraced(plan) {
 	const segs = [];
@@ -79,6 +89,12 @@ export function buildTraced(plan) {
 		s.cuts.push([mid - half, mid + half]);
 		doors.push({x: s.a.x + s.ux * mid, z: s.a.z + s.uz * mid, w: half * 2, yaw: -Math.atan2(s.uz, s.ux)});
 	}
+	if (plan.lift4) {
+		const p = toMetres(LIFT4);
+		const s = segs.find(o => o.thick < 0.2 && Math.abs(o.ux) < 0.01 && Math.abs(o.a.x - p.x) < 0.1 && Math.min(o.a.z, o.b.z) < p.z && Math.max(o.a.z, o.b.z) > p.z);
+		const t = Math.abs(p.z - s.a.z);
+		s.cuts.push([t - LIFT_GAP / 2, t + LIFT_GAP / 2, true]); // open to the ceiling
+	}
 	const walls = [];
 	const skirting = [];
 	const panes = [];
@@ -86,12 +102,12 @@ export function buildTraced(plan) {
 	for (const s of segs) {
 		const at = t => ({x: s.a.x + s.ux * t, z: s.a.z + s.uz * t});
 		let from = 0;
-		for (const [c0, c1] of [...s.cuts.toSorted((a, b) => a[0] - b[0]), [s.l, s.l]]) {
+		for (const [c0, c1, tall] of [...s.cuts.toSorted((a, b) => a[0] - b[0]), [s.l, s.l]]) {
 			if (c0 - from > 0.03) {
 				walls.push(slab(at(from), at(c0), s.thick, 0, HEIGHT, from === 0 && c0 === s.l ? s.thick * 0.9 : 0));
 				skirting.push(slab(at(from), at(c0), s.thick + 0.04, 0, 0.12));
 			}
-			if (c1 > c0) walls.push(slab(at(c0), at(c1), s.thick, LINTEL, HEIGHT));
+			if (c1 > c0 && !tall) walls.push(slab(at(c0), at(c1), s.thick, LINTEL, HEIGHT));
 			from = Math.max(from, c1);
 		}
 		if (s.thick < 0.2) continue;

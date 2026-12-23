@@ -53,6 +53,7 @@ export const CASE = {
 	half: 'It was leaking now. So was its story.',
 	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
 	stairsE: 'Stairwell E. The one nobody swept, and nobody talked about. It was quieter there. Quiet is just trouble holding its breath.',
+	lift4: 'Lift 4. The one with no light in the window. It smelled of beans and bad decisions, and somebody had left the sacks.',
 	roof: 'I stepped out onto the roof. The rain fell on the city like it had a grudge. For once, it was not about me.',
 	dive: 'I went through the air sideways. Time slowed down to watch. It had seen worse landings, but not many.',
 	solved: 'Twelve clues, one picture. I had signed the order myself: decaf, for the whole building. The machine was not running from the law. It was running from me.',

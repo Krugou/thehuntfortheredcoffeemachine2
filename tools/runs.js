@@ -4,12 +4,14 @@ import {runBot} from './bot.js';
 export async function runs(game, list) {
 	const out = [];
 	const skip = setInterval(() => { if (game.state === 'lift') game.skip?.(); }, 100);
-	for (const [seed, stairs] of list) {
+	for (const [seed, way] of list) {
 		game.leave();
 		game.seed = seed;
 		game.begin();
-		const log = await runBot(game, {stairs, maxSeconds: 420});
-		out.push([seed, stairs ? `stairs ${stairs}` : 'lifts', ...log, `orders ${game.orders} beans ${game.beansBurst} rooms ${game.roomsSeen}`]);
+		const lift = typeof way === 'number' ? way : null;
+		const stairs = lift === null && way;
+		const log = await runBot(game, {stairs, lift, maxSeconds: 420});
+		out.push([seed, stairs ? `stairs ${stairs}` : `lift ${lift ?? 'nearest'}`, ...log, `orders ${game.orders} beans ${game.beansBurst} rooms ${game.roomsSeen}`]);
 	}
 	clearInterval(skip);
 	return out;

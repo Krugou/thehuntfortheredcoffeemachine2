@@ -159,6 +159,7 @@ export class Rooms {
 		this.tick -= dt;
 		if (this.tick > 0) return;
 		this.tick = 0.2;
+		if (flatDist(this.world.lifts[3], p.pos) < 3) game.think('lift4');
 		const {scene} = this.world.dressing;
 		if (scene && flatDist(scene, p.pos) < 2.6) game.think('scene2');
 		this.here = this.rooms.find(r => r.has(p.pos.x, p.pos.z)) ?? null;

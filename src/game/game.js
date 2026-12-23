@@ -579,14 +579,18 @@ export class Game {
 		this.narrate(pickLine(CASE.down));
 		this.goal('Take a lift, or the stairs');
 		this.banner('It got away', 'Green light: the lifts. Amber light: stairwells D and E, faster but dangerous');
-		this.liftField = nav.field(lifts[1].x, lifts[1].z);
+		// Your nose leads to the nearest lift.
+		nav.field(this.player.pos.x, this.player.pos.z, this.playerField);
+		const walk = [1, 3].map(i => nav.distance(this.playerField, lifts[i].x, lifts[i].z));
+		this.guideTo(walk[1] < walk[0] ? 3 : 1);
 		this.beacon = new THREE.Group();
 		for (const l of lifts) {
 			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3, 20, 1, true), new THREE.MeshBasicMaterial({color: 0x4dff88, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
 			beam.position.set(l.x, 1.5, l.z);
 			this.beacon.add(beam);
 		}
-		this.lamp(lifts[1].x, 1.8, lifts[1].z, 2.5, 0x4dff88);
+		const near = lifts[this.liftGoal];
+		this.lamp(near.x, 1.8, near.z, 2.5, 0x4dff88);
 		for (const c of this.world.cabs) { c.target = 1; c.setScreen(CASE.lift[this.levelIndex + 1][0]); }
 		for (const s of this.world.stairs) {
 			const door = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffb347, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false}));
@@ -596,6 +600,12 @@ export class Game {
 			this.beacon.add(door, sign);
 		}
 		this.scene.add(this.beacon);
+	}
+
+	guideTo(index) {
+		const l = this.world.lifts[index];
+		this.liftGoal = index;
+		this.liftField = this.world.nav.field(l.x, l.z);
 	}
 
 	bossDown() {

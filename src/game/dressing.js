@@ -338,7 +338,7 @@ export class Dressing {
 		this.colliders = new THREE.Group();
 		this.breakables = [];
 		// Windows and lift doors stay clear.
-		this.taken = [...(world.windows ?? []), ...world.cabs.map(c => ({p: c.origin, n: new THREE.Vector3(-1, 0, 0), w: 2.4}))];
+		this.taken = [...(world.windows ?? []), ...world.cabs.map(c => ({p: c.origin, n: new THREE.Vector3(-c.side, 0, 0), w: 2.4}))];
 		this.neons = [];
 		this.fans = [];
 		this.batch = new Batch(rng);

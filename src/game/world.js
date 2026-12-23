@@ -7,11 +7,11 @@ import {loadModel} from './models.js';
 import {CELL, NavGrid} from './nav.js';
 import {slicePlan} from './plan.js';
 import {ceilings, Roof} from './roof.js';
-import {roomsOf, stairsOf} from './rooms.js';
+import {roomsOf, stairsOf, toMetres} from './rooms.js';
 import {buildStairs, STAIRWELLS} from './stairwell.js';
 import {TRACED} from './traced.js';
 import {COLORS, makeRng} from './util.js';
-import {buildTraced, holeBox} from './walls.js';
+import {buildTraced, holeBox, LIFT4, liftBox} from './walls.js';
 
 const CEILING = 3.02;
 // Floors without a `floor` model are built from the traced floor plan. solid: blocks movement. doors: split into single doors that can be kicked off their hinges.
@@ -169,7 +169,7 @@ export class World {
 		models.forEach((m, i) => { tint(m, names[i]); this.group.add(m); });
 		const solids = (def.floor ? models.slice(1) : models).flatMap(meshesOf);
 		const plan = TRACED[id];
-		this.cut = plan.holes ? meshesOf(models[1]).map(m => cutHoles(m, plan.holes.map(holeBox))) : []; // solid[0] is the walls
+		this.cut = plan.holes ? meshesOf(models[1]).map(m => cutHoles(m, [...plan.holes.map(holeBox), liftBox()])) : []; // solid[0] is the walls
 		this.traced = buildTraced(plan);
 		{
 			this.group.add(this.traced.group, ...this.traced.doors.map(d => d.mesh));
@@ -188,13 +188,17 @@ export class World {
 
 		this.lifts = [];
 		this.buttonMats = [];
-		for (let i = 0; i < 3; i++) {
-			const z = def.lift.z - i * def.lift.step;
-			const cab = new Lift(-0.97, -7.65 + z);
+		// Three lifts in the lobby, and lift 4 at the far end of the building, facing the other way.
+		for (let i = 0; i < 4; i++) {
+			const goods = i === 3;
+			const z = goods ? toMetres(LIFT4).z + 7.65 : def.lift.z - i * def.lift.step;
+			const x = goods ? toMetres(LIFT4).x : -0.97;
+			const cab = new Lift(x, -7.65 + z, goods ? {side: -1, goods} : {});
 			cab.setSign(String(id));
 			this.cabs.push(cab);
 			const b = button.clone();
 			b.position.z = z;
+			if (goods) { b.rotation.y = Math.PI; b.position.set(x - 0.97, 0, toMetres(LIFT4).z - 7.65); }
 			b.traverse(o => {
 				if (!o.isMesh) return;
 				o.material = o.material.clone();
@@ -202,7 +206,7 @@ export class World {
 				this.buttonMats.push(o.material);
 			});
 			this.group.add(cab.group, b);
-			this.lifts.push(new THREE.Vector3(-1.75, 0, -7.65 + z));
+			this.lifts.push(new THREE.Vector3(x - 0.78 * cab.side, 0, -7.65 + z));
 		}
 		if (kitchen) {
 			kitchen.position.set(...def.kitchen);

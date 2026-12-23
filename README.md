@@ -29,6 +29,7 @@ A keyboard and mouse are all you need.
 - **The whole building.** Floors 2 and 5 are traced wall by wall from the drawings, with the library, changing rooms, digital studios and every office.
 - **Real floor plans.** The rooms have the numbers and names from the building's drawings. Press M for the plan of the floor you are on.
 - **Lifts you ride.** Step in, the doors shut, and they open on the next floor. Floor 4 is on a coffee break.
+- **Lift 4**, the goods lift by stairwell E: the nearest way up from the south wing, and it smells of coffee.
 - **Stairwells D and E**, where the drawings put them: quicker than the lift, but the machine rolls beans at you. You come out of the same stairwell upstairs.
 - **The roof**: floor 6 has a door out into the rain, and the ventilation room stands out there with its fan control.
 - **Twelve clues**, three on each floor, marked with a question mark on the plan. Together they tell who did it.

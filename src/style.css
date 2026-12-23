@@ -80,10 +80,29 @@ ol { margin: 0; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
 #t-map { right: 66px; top: 58px; width: 44px; height: 44px; font-size: .85rem; }
 #stick { position: fixed; width: 110px; height: 110px; margin: -55px; border: 2px solid #f6e7cf90; border-radius: 50%; display: none; pointer-events: none; }
 #stick i { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: #f6e7cfb0; }
-.touching #caffeine { bottom: auto; top: 7rem; }
-.touching #blend { inset: 10.6rem auto auto 1.4rem; text-align: left; }
-.touching #nose { bottom: .8rem; }
-.touching #subtitle { bottom: 4.2rem; font-size: 1.1rem; }
+
+/* Touch: the left column holds every status text, the banner and the story keep clear of it and of the buttons. */
+.touching .corner { display: flex; flex-direction: column; align-items: flex-start; left: 1rem; top: .8rem; width: 11.5rem; max-width: none; line-height: 1.25; }
+.touching #caffeine { position: static; width: 100%; order: 1; margin: .3rem 0; }
+.touching #goal { order: 2; }
+.touching #order { order: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.touching #room { order: 4; margin-top: 0; }
+.touching #blend { position: static; order: 5; text-align: left; max-width: none; }
+.touching #nose { bottom: .6rem; width: min(15rem, 26vw); }
+.touching #banner { left: 13.2rem; right: 205px; top: 4.8rem; }
+.touching #banner b { font-size: 1.6rem; }
+.touching #banner span { font-size: 1.05rem; line-height: 1.25; display: block; margin-top: .2rem; }
+.touching #subtitle, .touching #subtitle.detective { left: 1rem; right: 205px; bottom: 3.6rem; transform: none; width: auto; max-width: 38rem; font-size: 1.08rem; line-height: 1.25; }
+@media (orientation: landscape) and (max-height: 500px) {
+	html:has(.touching) { font-size: 15px; }
+	.touching #target { left: 13.2rem; right: 205px; top: .8rem; width: auto; transform: none; }
+	/* Low screens: the story takes the lower half, and the side job waits until it is told. */
+	.touching #hud:has(#subtitle:not(:empty)) :is(#order, #room) { display: none; }
+	#t-fire { bottom: 40px; }
+	#t-jump { bottom: 20px; }
+	#t-dive { bottom: 102px; }
+	#t-sniff { bottom: 140px; }
+}
 
 [data-screen=lift] #lift { display: grid; place-items: center; background: var(--ink); }
 #lift .doors { position: absolute; inset: 0; background: linear-gradient(90deg, #8b857d, #b9b2a8 49.7%, #1b0f0a 49.7% 50.3%, #b9b2a8 50.3%, #8b857d); animation: doors .5s ease-out; }
@@ -117,7 +136,17 @@ input { accent-color: var(--ink); }
 	#clock { font-size: 1.3rem; }
 	#floor { font-size: 1.1rem; }
 	#target { top: 4rem; width: 60vw; }
-	.touching #caffeine { top: 8.8rem; }
-	.touching #blend { top: 12.4rem; }
+}
+@media (orientation: portrait) {
+	html:has(.touching) { font-size: 16px; }
+	.touching .corner { width: calc(100vw - 9.5rem); }
+	/* Upright screens: the side job and the room name wait while anything else is being said. */
+	.touching #hud:has(#subtitle:not(:empty), #banner.on, #target.on) :is(#order, #room) { display: none; }
+	.touching #target { top: 10.2rem; width: 70vw; }
+	.touching #banner { left: 1rem; right: 1rem; top: 13.2rem; }
+	.touching #banner b { font-size: 1.4rem; }
+	.touching #banner span { font-size: 1rem; }
+	.touching #subtitle, .touching #subtitle.detective { right: 1rem; bottom: 250px; font-size: 1rem; }
+	.touching #nose { width: 40vw; }
 }
 @media (prefers-reduced-motion: reduce) { #lift .doors { animation: none; } }
