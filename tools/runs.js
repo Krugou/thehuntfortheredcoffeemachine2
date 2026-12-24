@@ -11,7 +11,7 @@ export async function runs(game, list) {
 		const lift = typeof way === 'number' ? way : null;
 		const stairs = lift === null && way;
 		const log = await runBot(game, {stairs, lift, maxSeconds: 420});
-		out.push([seed, stairs ? `stairs ${stairs}` : `lift ${lift ?? 'nearest'}`, ...log, `orders ${game.orders} beans ${game.beansBurst} rooms ${game.roomsSeen}`]);
+		out.push([seed, stairs ? `stairs ${stairs}` : `lift ${lift ?? 'nearest'}`, ...log, `recipes ${[...game.recipes]} printers ${game.printers} medals ${game.medals} orders ${game.orders} beans ${game.beansBurst} rooms ${game.roomsSeen}`]);
 	}
 	clearInterval(skip);
 	return out;

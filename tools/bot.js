@@ -3,7 +3,7 @@
 // It uses the same movement, aim and fire code as a player, but steps time faster than real life.
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
-export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false /* 'D' or 'E' */, lift = null /* 0 to 3 */} = {}) {
+export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = false /* 'D' or 'E' */, lift = null /* 0 to 3 */, recipes = true} = {}) {
 	const log = [];
 	const p = game.player;
 	game.input.lock = () => {};
@@ -61,9 +61,11 @@ export async function runBot(game, {until = 'end', maxSeconds = 1500, stairs = f
 				p.move.y = m.pos.distanceTo(p.pos) > 5 ? 1 : 0;
 			} else {
 				const cup = p.caffeine < 45 && game.items.filter(a => a.kind === 'cup').toSorted((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos))[0];
-				const field = cup ? nav.field(cup.pos.x, cup.pos.z) : m.dead ? game.liftField : m.field;
+				const card = recipes && game.offer?.cards.toSorted((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z))[0];
+				const field = card ? nav.field(card.x, card.z) : cup ? nav.field(cup.pos.x, cup.pos.z) : m.dead ? game.liftField : m.field;
 				const w = nav.next(field, p.pos.x, p.pos.z);
-				if (m.dead && stairs) { const well = game.world.stairs.find(s => s.id === stairs) ?? game.world.stairs[0]; const q = nav.next(nav.field(well.x, well.z), p.pos.x, p.pos.z) ?? well; face(q.x, q.z); }
+				if (card) { const q = Math.hypot(card.x - p.pos.x, card.z - p.pos.z) < 1 ? card : w ?? card; face(q.x, q.z); }
+				else if (m.dead && stairs) { const well = game.world.stairs.find(s => s.id === stairs) ?? game.world.stairs[0]; const q = nav.next(nav.field(well.x, well.z), p.pos.x, p.pos.z) ?? well; face(q.x, q.z); }
 				else {
 					const cab = game.world.cabs[game.liftGoal ?? 1];
 					const door = cab.origin;

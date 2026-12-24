@@ -13,6 +13,34 @@ export const BLENDS = {
 	short: {name: 'Short Macchiato', tip: 'You are now short. Chairs cannot see you', color: 0xff8fd0, time: 14},
 };
 
+/** Upgrades: the machine drops three on every floor, and you can take one. They last the whole hunt. */
+export const RECIPES = {
+	bounce: {name: 'Long pour', tip: 'Shots bounce off walls twice', color: 0x7fd4ff},
+	dark: {name: 'Dark roast', tip: 'Shots do 50% more damage', color: 0xff7a4d},
+	mug: {name: 'Thick mug', tip: 'Hits cost you 40% less', color: 0xf6e7cf},
+	drip: {name: 'Slow drip', tip: 'Caffeine lasts almost twice as long', color: 0x6fdc8c},
+	soles: {name: 'Crema soles', tip: 'Jump again in the air', color: 0xff8fd0},
+	slam: {name: 'Hard landing', tip: 'Dives are free, and hurt what you land by', color: 0xffd34d},
+	hound: {name: 'Bloodhound', tip: 'See the machine for 30 seconds on every floor', color: 0xff5a5a},
+	magnet: {name: 'Milk magnet', tip: 'Cups and beans fly to you', color: 0xc79bff},
+};
+
+/** Goals that carry over from hunt to hunt, shown on the title screen. */
+export const MEDALS = {
+	closed: ['Case closed', 'Finish a hunt'],
+	fast: ['Quick brew', 'Finish in under 4 minutes'],
+	awake: ['Wide awake', 'Finish without falling asleep'],
+	black: ['Black, no sugar', 'Finish without taking a recipe'],
+	clues: ['Every last drop', 'Find all 12 clues in one hunt'],
+	orders: ['Room service', 'Deliver all 4 coffees in one hunt'],
+	chairs: ['Standing room only', 'Retire 30 chairs in one hunt'],
+	printers: ['Out of paper', 'Scrap 6 printers in one hunt'],
+	streak: ['Triple shot', 'Get three kills in a row'],
+	climber: ['Good for the heart', 'Take the stairs on every floor'],
+	roof: ['Fresh air', 'Step out onto the roof'],
+	ghost: ['Second cup', 'Beat your own ghost'],
+};
+
 /** What the machine says out loud. It has seen this film before, and it thinks it is the lead. */
 export const TAUNTS = {
 	spot: ['You again, detective. You look like yesterday\'s grounds.', 'You found me. That was your first mistake tonight.', 'Nice mug. Shame if somebody chipped it.', 'I knew you would come. Your kind always needs a refill.', 'Walk away, gumshoe. Drink tea. Live longer.'],
@@ -50,11 +78,14 @@ export const CASE = {
 	nap: 'Sleep hit me from behind. When I came round, twenty seconds were missing, and nobody had seen a thing.',
 	chair: 'The chair moved. Chairs do not move. I made a note of that, and then I made a hole in it.',
 	mimic: 'It was the wrong shade of red. In this town, that is the difference between a coffee and a confession.',
+	printer: 'The printer hummed. Then it opened fire. I have had paper cuts before, but never from across a room.',
+	recipe: 'It had dropped its recipes when it ran. I kept one. A man should learn something from every fight.',
 	half: 'It was leaking now. So was its story.',
 	stairs: 'The stairs were quicker, if you did not mind company. It was up there somewhere, rolling beans at my shoes.',
 	stairsE: 'Stairwell E. The one nobody swept, and nobody talked about. It was quieter there. Quiet is just trouble holding its breath.',
 	lift4: 'Lift 4. The one with no light in the window. It smelled of beans and bad decisions, and somebody had left the sacks.',
 	roof: 'I stepped out onto the roof. The rain fell on the city like it had a grudge. For once, it was not about me.',
+	snow: 'I stepped out onto the roof. Snow fell on the city, slow and quiet, like it was covering something up.',
 	dive: 'I went through the air sideways. Time slowed down to watch. It had seen worse landings, but not many.',
 	solved: 'Twelve clues, one picture. I had signed the order myself: decaf, for the whole building. The machine was not running from the law. It was running from me.',
 	breakRoom: 'The doors opened on four. Five chairs, one cup, no names. They looked at me the way chairs do. I let the doors close.',
@@ -94,7 +125,7 @@ export const CLUES = [
 /** Special rooms, named after the real rooms on the floor plans. Tips say what happens. */
 export const ROOMS = {
 	power: {name: 'Fuse box', tip: 'Power cut: machines and chairs freeze for 6 seconds', line: 'I pulled the lever. In this building, the light only ever came on for those who asked it nicely, or not at all.'},
-	servers: {name: 'Server room', tip: 'The chairs are offline for 15 seconds', line: 'I turned it off and on again. The chairs forgot their orders. I envied them.'},
+	servers: {name: 'Server room', tip: 'Chairs and printers are offline for 15 seconds', line: 'I turned it off and on again. The chairs forgot their orders. I envied them.'},
 	cameras: {name: 'Security desk', tip: 'You can see the machine for 25 seconds', line: 'The cameras never sleep. They showed me a red shape in a grey corridor, and a tired man looking at it.'},
 	vr: {name: 'VR lab', tip: 'See through the walls for 12 seconds', line: 'I put the headset on. The walls turned to wire. Turns out the whole place was hollow. I always suspected it.'},
 	iot: {name: 'Smart mug', tip: 'It shoots chairs for you for 25 seconds', line: 'The mug had a chip in it. Two, if you counted the rim. It wanted in on the case.'},

@@ -2,9 +2,11 @@ import * as THREE from 'three';
 import {audio} from './audio.js';
 import {loadModel, normalise, ownMaterials} from './models.js';
 import {TAUNTS} from './text.js';
-import {COLORS, damp, flatDist} from './util.js';
+import {COLORS, damp, FESTIVE, flatDist} from './util.js';
 
 const tmp = new THREE.Vector3();
+const sheetGeo = new THREE.BoxGeometry(0.3, 0.012, 0.42);
+const sheetMat = new THREE.MeshBasicMaterial({color: 0xffffff});
 const eyeWhite = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.3});
 const eyeBlack = new THREE.MeshBasicMaterial({color: 0x050505});
 const pickLine = list => list[Math.floor(Math.random() * list.length)];
@@ -42,6 +44,17 @@ export async function buildMachine({vermilion = false} = {}) {
 		eye.position.set(side * 0.16, 0.99, box.max.z - 0.02);
 		torso.add(eye);
 		eyes.push({eye, pupil});
+	}
+	if (FESTIVE) {
+		const hat = new THREE.Group();
+		const add = (geo, mat, x, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, 0); hat.add(m); return m; };
+		const wool = new THREE.MeshStandardMaterial({color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 1});
+		add(new THREE.TorusGeometry(0.2, 0.055, 10, 24).rotateX(Math.PI / 2), wool, 0, 0.03);
+		add(new THREE.ConeGeometry(0.2, 0.42, 20), new THREE.MeshStandardMaterial({color: 0xc4121a, emissive: 0x6a0508, roughness: 0.9}), 0, 0.24);
+		add(new THREE.SphereGeometry(0.07, 12, 10), wool, 0, 0.47);
+		hat.position.set(0.08, box.max.y - 0.01, 0);
+		hat.rotation.z = -0.22;
+		torso.add(hat);
 	}
 	const legMat = new THREE.MeshStandardMaterial({color: 0x1a1512, roughness: 0.5});
 	const shoeMat = new THREE.MeshStandardMaterial({color: COLORS.cream, roughness: 0.6});
@@ -233,7 +246,7 @@ export class Mimic extends Actor {
 	damage(n) {
 		this.hp -= n;
 		this.rig.flash = 1;
-		if (this.hp <= 0) this.pop(false);
+		if (this.hp <= 0) { this.pop(false); this.game.streak(); }
 	}
 }
 
@@ -313,7 +326,123 @@ export class Chair extends Actor {
 		this.dead = true;
 		audio.burst();
 		this.game.chairs++;
+		this.game.streak();
 		this.game.fx.emit(tmp.set(this.pos.x, 0.6, this.pos.z), {count: 22, color: 0x2f5cff, speed: 5, size: 0.08});
 		this.game.dropBeans(this.pos, 3);
+	}
+}
+
+/** An office printer with a grudge. It never moves, but it throws paper across the room. */
+export class Printer extends Actor {
+	constructor(game, pos) {
+		super(game, pos, 0.5, 1.25);
+		this.object = new THREE.Group();
+		this.body = new THREE.Group();
+		this.object.add(this.body);
+		const grey = new THREE.MeshStandardMaterial({color: 0xcfc8bb, roughness: 0.6});
+		const dark = new THREE.MeshStandardMaterial({color: 0x2b2624, roughness: 0.7});
+		this.lamp = new THREE.MeshBasicMaterial({color: 0x3a5a40});
+		const add = (mat, w, h, d, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); this.body.add(m); return m; };
+		add(dark, 0.62, 0.5, 0.52, 0, 0.27, 0);
+		for (const y of [0.16, 0.38]) add(grey, 0.54, 0.17, 0.02, 0, y, 0.265);
+		add(grey, 0.72, 0.34, 0.6, 0, 0.7, 0);
+		add(dark, 0.5, 0.07, 0.03, 0, 0.66, 0.3); // the mouth
+		add(grey, 0.46, 0.02, 0.24, 0, 0.6, 0.4).rotation.x = 0.2;
+		add(dark, 0.66, 0.07, 0.52, 0, 0.91, -0.02);
+		add(this.lamp, 0.12, 0.05, 0.02, 0.25, 0.8, 0.31);
+		this.eyes = [-1, 1].map(s => {
+			const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), new THREE.MeshBasicMaterial({color: 0xffc21a}));
+			e.position.set(s * 0.15, 1.0, 0.2);
+			this.body.add(e);
+			return e;
+		});
+		this.sheets = [];
+		this.paper = new THREE.Group();
+		game.world.group.add(this.paper);
+		this.hp = 5;
+		this.state = 'sit';
+		this.wait = 0;
+	}
+
+	update(dt) {
+		this.t += dt;
+		this.wait -= dt;
+		const {game} = this;
+		const p = game.player;
+		this.fly(dt);
+		const d = flatDist(this.pos, p.pos);
+		// Heavy: you walk around it, not through it.
+		if (d < 0.72 && d > 0.01 && p.pos.y < 0.95) {
+			p.pos.x = this.pos.x + ((p.pos.x - this.pos.x) / d) * 0.72;
+			p.pos.z = this.pos.z + ((p.pos.z - this.pos.z) / d) * 0.72;
+		}
+		const off = game.rooms?.chairsOff > 0;
+		const mouth = tmp.set(this.pos.x, 0.95, this.pos.z).clone();
+		const sees = !off && d < 14 && p.scale > 0.8 && game.world.canSee(mouth, p.eye);
+		if (off) this.state = 'sit';
+		else if (this.state === 'sit' && sees && d < 11) { this.state = 'load'; this.wait = 1; audio.printer(); game.think('printer'); }
+		else if (this.state === 'aim' && this.wait < 0) { this.state = sees ? 'load' : 'sit'; this.wait = 0.55; if (sees) audio.printer(); }
+		else if (this.state === 'load' && this.wait < 0) { this.state = 'print'; this.left = 3; this.wait = 0; }
+		else if (this.state === 'print' && this.wait < 0) {
+			this.print(p);
+			this.wait = 0.2;
+			if (--this.left <= 0) { this.state = 'aim'; this.wait = 1.9; }
+		}
+		const awake = this.state !== 'sit';
+		if (awake && this.state !== 'print') this.face(Math.atan2(p.pos.x - this.pos.x, p.pos.z - this.pos.z), dt * 0.5);
+		for (const e of this.eyes) e.visible = awake;
+		// The lamp goes red before it fires.
+		this.lamp.color.set(this.state === 'load' || this.state === 'print' ? 0xff2a1a : awake ? 0xffb347 : 0x3a5a40);
+		this.flash = Math.max(0, (this.flash ?? 0) - dt * 6);
+		this.body.rotation.z = this.state === 'load' ? Math.sin(this.t * 45) * 0.035 : 0;
+		this.body.scale.set(1 + this.flash * 0.12, 1 - this.flash * 0.12, 1 + this.flash * 0.12);
+		this.place(this.object);
+	}
+
+	print(p) {
+		const from = new THREE.Vector3(this.pos.x + Math.sin(this.yaw) * 0.45, 0.72, this.pos.z + Math.cos(this.yaw) * 0.45);
+		const to = tmp.set(p.pos.x, p.pos.y + p.height * 0.6, p.pos.z).sub(from).normalize();
+		to.x += (Math.random() - 0.5) * 0.12;
+		to.z += (Math.random() - 0.5) * 0.12;
+		const mesh = new THREE.Mesh(sheetGeo, sheetMat);
+		mesh.position.copy(from);
+		this.paper.add(mesh);
+		this.sheets.push({mesh, vel: to.normalize().clone().multiplyScalar(8.5), life: 2.6});
+		audio.sheet();
+	}
+
+	fly(dt) {
+		const {game} = this;
+		const p = game.player;
+		this.sheets = this.sheets.filter(s => {
+			const at = s.mesh.position;
+			const len = s.vel.length() * dt;
+			const wall = game.world.raycast(at, s.vel.clone().normalize(), len + 0.05);
+			at.addScaledVector(s.vel, dt);
+			s.mesh.rotation.y += dt * 11;
+			s.life -= dt;
+			const hit = flatDist(at, p.pos) < 0.42 && at.y > p.pos.y && at.y < p.pos.y + p.height && !p.diving;
+			if (hit) game.hurtPlayer(8, this.pos);
+			if (!hit && !wall && s.life > 0) return true;
+			game.fx.emit(at, {count: 6, color: 0xffffff, speed: 2, size: 0.05});
+			s.mesh.removeFromParent();
+			return false;
+		});
+	}
+
+	damage(n) {
+		this.hp -= n;
+		this.flash = 1;
+		if (this.state === 'sit' && !(this.game.rooms?.chairsOff > 0)) { this.state = 'load'; this.wait = 0.6; }
+		if (this.hp > 0 || this.dead) return;
+		const {game} = this;
+		this.dead = true;
+		this.paper.removeFromParent();
+		game.world.nav.reopen(this.cells);
+		audio.burst();
+		game.printers++;
+		game.streak();
+		game.fx.emit(tmp.set(this.pos.x, 0.8, this.pos.z), {count: 34, color: 0xffffff, speed: 5, size: 0.09, grav: 4, life: 1.1});
+		game.dropBeans(this.pos, 4);
 	}
 }

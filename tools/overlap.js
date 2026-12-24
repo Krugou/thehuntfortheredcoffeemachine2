@@ -1,6 +1,6 @@
 // Dev-only: fills the phone HUD with its longest texts and lists everything that covers something else.
 //   const {overlap} = await import('/tools/overlap.js'); overlap(hunt)   // while a floor is on screen
-import {BLENDS, CASE, CLUES, MUTATORS, ROOMS, TAUNTS} from '/src/game/text.js';
+import {BLENDS, CASE, CLUES, MUTATORS, RECIPES, ROOMS, TAUNTS} from '/src/game/text.js';
 import {PLANS} from '/src/game/rooms.js';
 const $ = id => document.getElementById(id);
 const longest = list => list.reduce((a, b) => (b.length > a.length ? b : a), '');
@@ -11,11 +11,11 @@ export function overlap(game) {
 	const ids = ['floor', 'caffeine', 'goal', 'order', 'room', 'blend', 'clock', 'target', 'banner', 'subtitle', 'nose', 't-fire', 't-jump', 't-dive', 't-sniff', 't-map', 't-pause'];
 	const out = new Set();
 	const tips = [...Object.values(MUTATORS), ...Object.values(ROOMS), ...Object.values(BLENDS)].map(o => [o.name, o.tip]);
-	const banners = [[longest(tips.map(t => t[0])), longest(tips.map(t => t[1]))], ['It got away', 'Green light: the lifts. Amber light: stairwells D and E, faster but dangerous'], ["A doctor's note", 'The last clue on this floor. You can see the machine for 25 seconds']];
+	const banners = [...Object.values(RECIPES).map(r => [r.name, `${r.tip}. Yours for the rest of the hunt`]), [longest(tips.map(t => t[0])), longest(tips.map(t => t[1]))], ['105.5 s behind', 'Take one recipe. Green light: the lifts. Amber light: the stairs, faster but dangerous'], ["A doctor's note", 'The last clue on this floor. You can see the machine for 25 seconds']];
 	const lines = [['detective', longest([...strings(CASE), ...strings(CLUES), ...Object.values(ROOMS).map(r => r.line)])], ['machine', longest(strings(TAUNTS))], ['', '']];
 	for (const [title, sub] of [...banners, ['', '']]) for (const [who, text] of lines) {
 		$('floor').textContent = 'Floor 7';
-		$('goal').textContent = 'Take a lift, or the stairs';
+		$('goal').textContent = 'Take one recipe, then a lift or the stairs';
 		$('order').textContent = `Side job: coffee to ${longest(rooms)}`;
 		$('room').textContent = longest(rooms);
 		$('blend').textContent = 'Short Macchiato 14';

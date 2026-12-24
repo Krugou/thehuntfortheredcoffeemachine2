@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 export const COLORS = {ink: 0x1b0f0a, cream: 0xf6e7cf, red: 0xd3201f, crema: 0xc98a45, coffee: 0x3a1c0c, mint: 0x8fd3bd};
+/** In December the machine dresses for the office party, and it snows on the roof. Never changes the layout. */
+export const FESTIVE = new Date().getMonth() === 11;
 export const clamp = THREE.MathUtils.clamp;
 export const lerp = THREE.MathUtils.lerp;
 export const damp = THREE.MathUtils.damp;

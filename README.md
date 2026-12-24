@@ -40,6 +40,12 @@ A keyboard and mouse are all you need.
 - **A crime scene on every floor**, with coffee footprints that lead to where the machine started.
 - **Wreck the furniture**: it spills beans, and the bill is on the end screen.
 - **A side job on every floor**: deliver a coffee to a numbered room for 10 seconds off the clock.
+- **Recipes.** Each time you beat the machine it drops three upgrades. Take one, and keep it for the whole hunt: bouncing shots, a second jump, dives that hurt, and more.
+- **Printers** throw paper across the room. A red lamp means that they are about to fire.
+- **Race your ghost.** Play a hunt again and your best run walks ahead of you, with a time check on every floor.
+- **Streaks.** Three kills in a row take 3 seconds off the clock, and each one after that takes another.
+- **Twelve commendations** to earn, listed on the title screen.
+- **In December** the machine wears a Santa hat, and it snows on the roof.
 - **One resource.** Caffeine is your health, speed and ammo. Run out and you fall asleep. Go past 110 mg and the world slows down.
 - **The machine flees**, through doors if needed, and calls the office chairs for help.
 - **Mimics** look like the machine but are slightly too orange.

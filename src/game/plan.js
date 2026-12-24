@@ -134,7 +134,7 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 }
 
 /** A canvas with centred lines of text, as a texture. */
-export function textTexture(lines, {w = 512, h = 256, color = '#f6e7cf', back = null, size = 120} = {}) {
+export function textTexture(lines, {w = 512, h = 256, color = '#f6e7cf', back = null, size = 120, sub = 0.55} = {}) {
 	const c = document.createElement('canvas');
 	c.width = w;
 	c.height = h;
@@ -149,7 +149,7 @@ export function textTexture(lines, {w = 512, h = 256, color = '#f6e7cf', back = 
 	g.textAlign = 'center';
 	g.textBaseline = 'middle';
 	lines.forEach((line, i) => {
-		g.font = i ? `600 ${size * 0.55}px "Barlow Condensed", sans-serif` : `${size}px "Bowlby One", sans-serif`;
+		g.font = i ? `600 ${size * sub}px "Barlow Condensed", sans-serif` : `${size}px "Bowlby One", sans-serif`;
 		g.fillText(line, w / 2, lines.length === 1 ? h / 2 : h * (i ? 0.78 : 0.36), w * 0.94);
 	});
 	const t = new THREE.CanvasTexture(c);

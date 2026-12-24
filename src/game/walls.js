@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {FESTIVE} from './util.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {toMetres} from './rooms.js';
 
@@ -41,7 +42,7 @@ function nightTexture() {
 		for (let k = 0; k < 8; k++) if ((i * 7 + k * 5) % 3 === 0) g.fillRect(i * 25 - 2 + (k % 2) * 9, 198 - h + k * 11, 5, 6);
 	}
 	g.strokeStyle = '#aac8ff55';
-	for (let i = 0; i < 60; i++) { const x = (i * 71) % 256; const y = (i * 37) % 192; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 15); g.stroke(); }
+	for (let i = 0; i < 60; i++) { const x = (i * 71) % 256; const y = (i * 37) % 192; if (FESTIVE) { g.fillStyle = '#e8f0ff'; g.fillRect(x, y, 2 + (i % 2), 2 + (i % 2)); continue; } g.beginPath(); g.moveTo(x, y); g.lineTo(x - 5, y + 15); g.stroke(); }
 	g.strokeStyle = '#1b0f0a';
 	g.lineWidth = 9;
 	g.strokeRect(0, 0, 256, 192);

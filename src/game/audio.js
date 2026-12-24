@@ -101,6 +101,10 @@ class Audio2 {
 	roll() { this.hiss(130, 0.9, {to: 260, type: 'lowpass', gain: 0.3}); }
 	win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, 0.3, {type: 'triangle', at: i * 0.13, gain: 0.15})); }
 
+	printer() { [880, 740, 880, 620].forEach((f, i) => this.tone(f, f, 0.07, {gain: 0.05, at: i * 0.09})); }
+	sheet() { this.hiss(4200, 0.16, {to: 1400, gain: 0.2}); }
+	bounce() { this.tone(700, 1100, 0.06, {type: 'triangle', gain: 0.07}); }
+	streak(n) { [523, 659, 784, 988, 1175].slice(0, n).forEach((f, i) => this.tone(f, f, 0.12, {type: 'triangle', at: i * 0.05, gain: 0.12})); }
 	dive() { this.hiss(2400, 0.7, {to: 160, gain: 0.3}); this.tone(260, 60, 0.7, {type: 'sine', gain: 0.2}); }
 	clue() { [330, 415, 494].forEach((f, i) => this.tone(f, f, 0.5, {type: 'triangle', at: i * 0.12, gain: 0.1})); }
 	thunder(at) { this.hiss(420, 2.6, {type: 'lowpass', to: 45, gain: 0.7, at}); this.hiss(900, 0.5, {type: 'lowpass', to: 200, gain: 0.35, at: at + 0.25}); }

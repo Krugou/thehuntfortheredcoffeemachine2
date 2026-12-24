@@ -30,6 +30,13 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: .1rem .9rem; margin: 0
 dt { font-weight: 700; }
 dd { margin: 0; }
 ol { margin: 0; padding-left: 1.2rem; font-variant-numeric: tabular-nums; }
+#medalbox { margin-top: 1.4rem; }
+#medalbox summary { font-weight: 700; cursor: pointer; width: fit-content; }
+#medals { list-style: none; margin: .5rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .5rem 1.4rem; line-height: 1.2; }
+#medals b { display: block; }
+#medals .won b { color: var(--ink); }
+#recipes:empty, #won:empty { display: none; }
+#won { font-weight: 700; margin: .6rem 0 0; }
 .fine { font-size: 1rem; margin-top: 1.6rem; }
 
 #hud { position: fixed; inset: 0; pointer-events: none; display: none; text-shadow: 0 1px 4px #000a; }

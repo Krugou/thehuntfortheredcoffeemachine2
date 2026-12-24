@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {textTexture} from './plan.js';
 import {toMetres} from './rooms.js';
 import {buildTraced} from './walls.js';
-import {COLORS, makeRng} from './util.js';
+import {COLORS, FESTIVE, makeRng} from './util.js';
 
 /** The roof west of floor 6, with the ventilation room ("IV-KONEHUONE") that stands on it. Overlay pixels, as in traced.js. */
 const EDGE = [[622, 346], [95, 346], [95, 440], [52, 440], [52, 530], [319, 798], [497, 616], [580, 533], [662, 615]];
@@ -214,9 +214,12 @@ export class Roof {
 			const z = this.poly[0].z + ((i * 0.569840) % 1) * 41;
 			if (!this.outdoors(x, z)) continue;
 			const y = ((i * 0.381966) % 1) * 8;
-			for (const k of [0, 8]) drops.push(x, y + k, z, x + 0.04, y + k + 0.45, z);
+			for (const k of [0, 8]) drops.push(x, y + k, z, x + (FESTIVE ? 0.7 : 0.04), y + k + (FESTIVE ? 0.3 : 0.45), z);
 		}
-		this.rain = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(drops, 3)), new THREE.LineBasicMaterial({color: 0xaac8ff, transparent: true, opacity: 0.32, depthWrite: false}));
+		const air = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(drops, 3));
+		this.rain = FESTIVE
+			? new THREE.Points(air, new THREE.PointsMaterial({color: 0xffffff, size: 0.055, transparent: true, opacity: 0.85, depthWrite: false}))
+			: new THREE.LineSegments(air, new THREE.LineBasicMaterial({color: 0xaac8ff, transparent: true, opacity: 0.32, depthWrite: false}));
 		this.rain.frustumCulled = false;
 		this.group.add(this.rain);
 	}
@@ -235,8 +238,8 @@ export class Roof {
 		this.t += dt;
 		for (const [i, s] of this.spinners.entries()) s.rotation.y += dt * (3 + (i % 3));
 		this.flash = Math.max(0, this.flash - dt * 3.5);
-		if (this.rain && (this.strike -= dt) < 0) { this.strike = 10 + Math.random() * 14; this.flash = 1; this.struck = true; }
-		if (this.rain) this.rain.position.y = -((this.t * 13) % 8);
+		if (this.rain && !FESTIVE && (this.strike -= dt) < 0) { this.strike = 10 + Math.random() * 14; this.flash = 1; this.struck = true; }
+		if (this.rain) this.rain.position.set(FESTIVE ? Math.sin(this.t * 0.5) * 0.4 : 0, -((this.t * (FESTIVE ? 1.3 : 13)) % 8), 0);
 		if (this.beacon) this.beacon.visible = calm || this.t % 2 < 1.2;
 		if (this.neon) this.neon.material.color.setScalar(!calm && Math.sin(this.t * 19) * Math.sin(this.t * 2.3) > 0.7 ? 0.4 : 1.5);
 	}

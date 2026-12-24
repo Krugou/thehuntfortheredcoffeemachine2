@@ -126,7 +126,15 @@ export class Player {
 	}
 
 	jump(game) {
-		if (!this.grounded || this.asleep) return;
+		// Some devices ask on every frame while the button is down: only a new press jumps again in the air.
+		const fresh = game.clock - (this.asked ?? -1) > 0.06;
+		this.asked = game.clock;
+		if (this.asleep) return;
+		if (!this.grounded) {
+			if (!fresh || this.sprung || this.diving > 0 || !game.recipes.has('soles')) return;
+			this.sprung = true;
+			game.fx.emit(this.pos, {count: 10, color: 0xff8fd0, speed: 2.5});
+		}
 		this.vel.y = game.blend === 'nitro' ? 8.4 : 6.3;
 		this.grounded = false;
 		audio.jump();
@@ -134,7 +142,7 @@ export class Player {
 
 	/** A leap in slow motion, the way you are moving. Nothing can hurt you until you land. */
 	dive(game) {
-		if (!this.grounded || this.asleep || this.diving > 0 || this.rest > 0 || game.asleep || game.finished || this.caffeine < 12) return;
+		if (!this.grounded || this.asleep || this.diving > 0 || this.rest > 0 || game.asleep || game.finished || (this.caffeine < 12 && !game.recipes.has('slam'))) return;
 		const k = this.keys;
 		const has = (...codes) => codes.some(c => k.has(c));
 		const mx = this.move.x + (has('KeyD', 'ArrowRight') ? 1 : 0) - (has('KeyA', 'ArrowLeft') ? 1 : 0);
@@ -147,7 +155,7 @@ export class Player {
 		this.lean = mx / l;
 		this.grounded = false;
 		this.diving = 1.3;
-		this.caffeine -= 6;
+		if (!game.recipes.has('slam')) this.caffeine -= 6;
 		audio.dive();
 		game.think('dive');
 	}
@@ -156,7 +164,7 @@ export class Player {
 		this.rest -= dt;
 		if (this.diving > 0) {
 			this.diving -= dt;
-			if (this.grounded && this.diving < 1.1) this.diving = 0;
+			if (this.grounded && this.diving < 1.1) { this.diving = 0; game.slam(); }
 			if (this.diving <= 0) { this.diving = 0; this.rest = 0.35; }
 			dt *= 0.62; // you are slowed down too, only less than everybody else
 		}
@@ -204,6 +212,7 @@ export class Player {
 			// Indoors the floor plan is the edge of the universe.
 			if (!game.world.radius && !game.world.hasFloor(this.pos.x, this.pos.z)) { this.pos.x = px; this.pos.z = pz; }
 		}
+		if (this.grounded) this.sprung = false;
 		if (game.world.kickDoors(this.pos, 1.2, 1.15, true)) { audio.door(); this.shake = Math.max(this.shake, 0.25); }
 
 		const moving = Math.hypot(this.vel.x, this.vel.z);

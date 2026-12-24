@@ -101,6 +101,23 @@ export class NavGrid {
 		return true;
 	}
 
+	/** Closes the cells around a point, for something heavy that stands there. Returns them for `reopen`, or null when it would cut the floor in two. */
+	block(x, z, r) {
+		const near = this.cells.filter(i => { const p = this.point(i); return Math.hypot(p.x - x, p.z - z) < r; });
+		return this.tryClose((px, pz) => Math.hypot(px - x, pz - z) < r, x, z, r + 2) ? near : null;
+	}
+
+	reopen(cells) {
+		for (const i of cells) this.open[i] = 1;
+		this.cells.push(...cells);
+	}
+
+	/** Is everything open in a square of `r` metres around a point? */
+	roomy(x, z, r) {
+		for (let dz = -r; dz <= r; dz += CELL) for (let dx = -r; dx <= r; dx += CELL) if (!this.isOpen(x + dx, z + dz)) return false;
+		return true;
+	}
+
 	/** Nearest open cell; actors can be nudged slightly off the grid. */
 	snap(x, z) {
 		const i = this.index(x, z);

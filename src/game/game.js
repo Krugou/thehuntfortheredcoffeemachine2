@@ -1,17 +1,19 @@
 import * as THREE from 'three';
-import {animateMachine, buildMachine, Chair, Machine, Mimic} from './actors.js';
+import {animateMachine, buildMachine, Chair, Machine, Mimic, Printer} from './actors.js';
 import {audio} from './audio.js';
 import {Boss} from './boss.js';
 import {Fx, lightColumn, Post} from './fx.js';
+import {bestRun, Ghost, Recorder} from './ghost.js';
 import {Input} from './input.js';
 import {drawLatte} from './latte.js';
 import {loadModel, normalise} from './models.js';
 import {drawPlan} from './plan.js';
 import {Player} from './player.js';
+import {Offer} from './recipes.js';
 import {Rooms} from './specials.js';
-import {BLENDS, CASE, MUTATORS, TAUNTS} from './text.js';
+import {BLENDS, CASE, MEDALS, MUTATORS, RECIPES, TAUNTS} from './text.js';
 import {Climb, Ride} from './transit.js';
-import {clamp, COLORS, damp, flatDist, formatTime, makeRng, storage, todaySeed} from './util.js';
+import {clamp, COLORS, damp, FESTIVE, flatDist, formatTime, makeRng, storage, todaySeed} from './util.js';
 import {VrHud} from './vrhud.js';
 import {makeBean, World} from './world.js';
 
@@ -24,10 +26,10 @@ const setRows = (el, rows) => el.replaceChildren(...rows.flatMap(row => row.map(
 })));
 
 const LEVELS = [
-	{id: 2, name: 'Floor 2', hp: 16, chairs: 9, mimics: 2, cups: 16, reach: 55},
-	{id: 5, name: 'Floor 5', hp: 24, chairs: 12, mimics: 3, cups: 16, reach: 75},
-	{id: 6, name: 'Floor 6', hp: 30, chairs: 13, mimics: 3, cups: 16, reach: 85},
-	{id: 7, name: 'Floor 7', hp: 36, chairs: 14, mimics: 3, cups: 13},
+	{id: 2, name: 'Floor 2', hp: 16, chairs: 9, printers: 2, mimics: 2, cups: 16, reach: 55},
+	{id: 5, name: 'Floor 5', hp: 24, chairs: 12, printers: 3, mimics: 3, cups: 16, reach: 75},
+	{id: 6, name: 'Floor 6', hp: 30, chairs: 13, printers: 3, mimics: 3, cups: 16, reach: 85},
+	{id: 7, name: 'Floor 7', hp: 36, chairs: 14, printers: 4, mimics: 3, cups: 13},
 	{id: 8, name: 'Floor ∞', boss: true},
 ];
 const LOOK = {
@@ -84,6 +86,7 @@ export class Game {
 		this.token = 0;
 		this.lines = [];
 		this.told = new Set();
+		this.recipes = new Set();
 		this.clock = 0;
 		this.slowmo = 1;
 		this.hurt = 0;
@@ -155,13 +158,24 @@ export class Game {
 			$('updatedate').dateTime = __UPDATE__.date;
 			$('updatetext').textContent = __UPDATE__.text;
 		}
-		$('seedline').textContent = this.rival
+		const best = bestRun(this.seed);
+		$('seedline').textContent = (this.rival
 			? `You have been challenged on hunt ${this.seed}. Beat ${formatTime(this.rival)}.`
-			: this.seed === todaySeed() ? `Today's hunt, ${this.seed}. Everyone gets the same one.` : `Hunt ${this.seed}`;
+			: this.seed === todaySeed() ? `Today's hunt, ${this.seed}. Everyone gets the same one.` : `Hunt ${this.seed}.`) + (best ? ` Your ghost will race you: ${formatTime(best.time)}.` : '');
 		setRows($('controls'), document.body.classList.contains('touching')
 			? [['Left thumb', 'move'], ['Right thumb', 'look'], ['Sniff', 'show the way']]
 			: [['WASD', 'move'], ['Mouse', 'look and shoot'], ['Space', 'jump'], ['Q', 'dive in slow motion'], ['E', 'sniff out the way'], ['M', 'floor plan'], ['Shift', 'walk'], ['Esc', 'pause']]);
 		if (this.ready) $('start').textContent = document.body.classList.contains('touching') ? 'Play with touch' : 'Play with keyboard and mouse';
+		const won = storage.get('medals', []).filter(id => MEDALS[id]);
+		$('medalcount').textContent = `Commendations: ${won.length} of ${Object.keys(MEDALS).length}`;
+		$('medals').replaceChildren(...Object.entries(MEDALS).map(([id, [name, how]]) => {
+			const li = document.createElement('li');
+			li.className = won.includes(id) ? 'won' : '';
+			const b = document.createElement('b');
+			b.textContent = name;
+			li.append(b, ` ${how}${won.includes(id) ? ' (done)' : ''}`);
+			return li;
+		}));
 		const scores = storage.get('scores', []);
 		$('scores').replaceChildren(...(scores.length ? scores : [null]).slice(0, 5).map(s => {
 			const li = document.createElement('li');
@@ -192,6 +206,7 @@ export class Game {
 		this.state = screen;
 		document.body.dataset.screen = screen;
 		if (screen === 'title') this.refreshTitle();
+		if (screen === 'pause') $('recipes').textContent = this.recipes.size ? `Recipes: ${[...this.recipes].map(id => `${RECIPES[id].name} (${RECIPES[id].tip.toLowerCase()})`).join(', ')}` : '';
 	}
 
 	resize() {
@@ -220,6 +235,13 @@ export class Game {
 		this.chairs = 0;
 		this.orders = 0;
 		this.clues = 0;
+		this.printers = 0;
+		this.climbs = 0;
+		this.chain = 0;
+		this.recipes = new Set();
+		this.medals = [];
+		this.recorder = new Recorder();
+		this.best = bestRun(this.seed);
 		this.roomsSeen = 0;
 		this.beansBurst = 0;
 		this.damage = 0;
@@ -262,6 +284,9 @@ export class Game {
 		this.boss?.group.removeFromParent();
 		this.beacon?.removeFromParent();
 		this.tide?.removeFromParent();
+		this.offer?.group.removeFromParent();
+		this.ghost?.dispose();
+		this.offer = this.ghost = null;
 		this.world = this.boss = this.machine = this.beacon = this.tide = this.rooms = this.playerField = null;
 		this.actors = [];
 		this.items = [];
@@ -330,11 +355,13 @@ export class Game {
 		if (this.interlude) this.player.pitch = pitch;
 		this.blend = null;
 		this.path = [];
-		if (!level.boss) this.paths.push(this.path);
+		if (!level.boss) { this.paths.push(this.path); this.recorder.floor(); }
 		this.applyLook(this.mutator);
 		if (level.boss) await this.populateArena(token);
 		else await this.populate(level, makeRng(`${this.seed}/${level.id}`), token);
 		if (token !== this.token) return false;
+		const old = !level.boss && this.best?.floors[index];
+		if (old?.path?.length) { this.ghost = new Ghost(old); this.scene.add(this.ghost.group); }
 		this.player.caffeine = Math.max(this.player.caffeine, 60);
 		$('floor').textContent = level.name;
 		return true;
@@ -409,19 +436,22 @@ export class Game {
 			this.scene.add(a.object);
 		};
 		// Positions are drawn synchronously so a seed always gives the same layout.
-		const jobs = [Machine.create(this, nav.random(rng, fromSpawn, 24, level.reach), level.hp).then(a => { add(a); if (token === this.token) this.machine = a; })];
+		const used = [];
+		const spot = (min, max) => { const p = nav.random(rng, fromSpawn, min, max); used.push(p); return p; };
+		const jobs = [Machine.create(this, spot(24, level.reach), level.hp).then(a => { add(a); if (token === this.token) this.machine = a; })];
 		const mimics = this.mutator === 'mimics' ? 8 : level.mimics;
-		for (let i = 0; i < mimics; i++) jobs.push(Mimic.create(this, nav.random(rng, fromSpawn, 12)).then(add));
-		for (let i = 0; i < level.chairs; i++) jobs.push(Chair.create(this, nav.random(rng, fromSpawn, 9)).then(add));
-		for (let i = 0; i < level.cups; i++) jobs.push(this.addItem('cup', nav.random(rng, fromSpawn, 3)));
+		for (let i = 0; i < mimics; i++) jobs.push(Mimic.create(this, spot(12)).then(add));
+		for (let i = 0; i < level.chairs; i++) jobs.push(Chair.create(this, spot(9)).then(add));
+		for (let i = 0; i < level.cups; i++) jobs.push(this.addItem('cup', spot(3)));
 		// Special blends are kept in storage rooms, where the floor has them.
 		const extra = makeRng(`${this.seed}/${level.id}/rooms`);
 		const stores = extra.shuffle(this.world.rooms.filter(r => r.kind === 'store'));
 		for (const kind of rng.shuffle(Object.keys(BLENDS)).slice(0, 3)) {
-			const anywhere = nav.random(rng, fromSpawn, 7);
+			const anywhere = spot(7);
 			jobs.push(this.addItem(kind, stores.pop()?.spot ?? anywhere));
 		}
 		this.rooms = new Rooms(this, this.world, extra);
+		this.placePrinters(level.printers, fromSpawn, [...used, ...this.world.rooms.map(r => r.spot)]).forEach(add);
 		await Promise.all(jobs);
 		if (token === this.token) this.world.dressing.tracks(this.machine.pos);
 		if (this.mutator !== 'flood' || token !== this.token) return;
@@ -431,6 +461,23 @@ export class Game {
 		this.tide.position.set(mid.x, -0.3, mid.z);
 		this.scene.add(this.tide);
 		this.tideClock = 0;
+	}
+
+	/** Printers stand in open floor, clear of everything else. They have their own dice, and block the way until they are scrapped. */
+	placePrinters(count, field, used) {
+		const rng = makeRng(`${this.seed}/${this.level.id}/printers`);
+		const {nav, lifts, stairs} = this.world;
+		const list = [];
+		for (let i = 0; i < 200 && list.length < count; i++) {
+			const p = nav.random(rng, field, 14);
+			if (!nav.roomy(p.x, p.z, 1) || used.some(o => flatDist(o, p) < 1.7) || [...lifts, ...stairs].some(o => flatDist(o, p) < 4) || list.some(o => flatDist(o.pos, p) < 12)) continue;
+			const cells = nav.block(p.x, p.z, 0.6);
+			if (!cells) continue;
+			const a = new Printer(this, p);
+			a.cells = cells;
+			list.push(a);
+		}
+		return list;
 	}
 
 	async populateArena(token) {
@@ -503,7 +550,8 @@ export class Game {
 			this.shots.push({
 				mesh, from: origin.clone(), life: 1.6, onBeat,
 				vel: base.clone().applyAxisAngle(up, spread).multiplyScalar(36),
-				dmg: (this.blend === 'irish' ? 3 : 1) * (onBeat ? 2 : 1),
+				bounces: this.recipes.has('bounce') ? 2 : 0,
+				dmg: (this.blend === 'irish' ? 3 : 1) * (onBeat ? 2 : 1) * (this.recipes.has('dark') ? 1.5 : 1),
 			});
 			this.scene.add(mesh);
 		}
@@ -562,7 +610,7 @@ export class Game {
 		this.safe = 0.5;
 		this.hurt = 1;
 		const p = this.player;
-		p.caffeine -= n;
+		p.caffeine -= n * (this.recipes.has('mug') ? 0.6 : 1);
 		p.shake = 1;
 		const dx = p.pos.x - from.x;
 		const dz = p.pos.z - from.z;
@@ -571,6 +619,43 @@ export class Game {
 		p.vel.z = (dz / d) * 6;
 		audio.hurt();
 		this.input.rumble(0.8, 160);
+	}
+
+	/** Hard landing: whoever stands where a dive ends gets hurt. */
+	slam() {
+		if (!this.recipes.has('slam')) return;
+		const {pos} = this.player;
+		audio.stomp();
+		this.shake(0.6);
+		this.fx.emit(pos, {count: 26, color: 0xffd34d, speed: 6, grav: 5, size: 0.08});
+		for (const a of [...this.actors]) {
+			if (a.dead || !a.damage || a.pos.distanceTo(pos) > 3) continue;
+			if (!this.world.canSee(this.player.eye, a.pos.clone().setY(a.pos.y + 0.6))) continue;
+			a.damage(2, a.pos.clone().sub(pos));
+			this.marker = 0.12;
+		}
+	}
+
+	/** Kills in quick succession take seconds off the clock. Not on the boss floor, where chairs never run out. */
+	streak() {
+		if (this.boss) return;
+		this.chain = this.clock - (this.lastKill ?? -9) < 4 ? this.chain + 1 : 1;
+		this.lastKill = this.clock;
+		const n = this.chain;
+		if (n < 3) return;
+		const off = n === 3 ? 3 : 1;
+		this.time = Math.max(0, this.time - off);
+		audio.streak(Math.min(n, 5));
+		this.banner(n === 3 ? 'Triple shot' : `${n} in a row`, n === 3 ? '3 seconds off the clock. Keep going' : 'One more second off the clock');
+		this.award('streak');
+	}
+
+	/** Commendations are kept between hunts. */
+	award(id) {
+		const won = storage.get('medals', []);
+		if (won.includes(id)) return;
+		storage.set('medals', [...won, id]);
+		this.medals.push(id);
 	}
 
 	shake(n) { this.player.shake = Math.max(this.player.shake, n); }
@@ -585,8 +670,12 @@ export class Game {
 		audio.power();
 		this.say(pickLine(TAUNTS.down));
 		this.narrate(pickLine(CASE.down));
-		this.goal('Take a lift, or the stairs');
-		this.banner('It got away', 'Green light: the lifts. Amber light: stairwells D and E, faster but dangerous');
+		this.goal('Take one recipe, then a lift or the stairs');
+		this.offer = new Offer(this, m.pos);
+		this.scene.add(this.offer.group);
+		this.recorder.now.down = this.time;
+		const lead = (this.best?.floors[this.levelIndex]?.down || this.time) - this.time;
+		this.banner(Math.abs(lead) < 0.05 ? 'It got away' : `${Math.abs(lead).toFixed(1)} s ${lead > 0 ? 'ahead' : 'behind'}`, 'Take one recipe. Green light: the lifts. Amber light: the stairs, faster but dangerous');
 		// Your nose leads to the nearest lift.
 		nav.field(this.player.pos.x, this.player.pos.z, this.playerField);
 		const walk = [1, 3].map(i => nav.distance(this.playerField, lifts[i].x, lifts[i].z));
@@ -638,9 +727,20 @@ export class Game {
 		const time = formatTime(this.time);
 		drawLatte($('latte'), this.paths.reduce((a, b) => (b.length > a.length ? b : a), []), this.seed, time);
 		$('endtime').textContent = time;
+		this.award('closed');
+		if (this.time < 240) this.award('fast');
+		if (!this.naps) this.award('awake');
+		if (!this.recipes.size) this.award('black');
+		if (this.clues >= 12) this.award('clues');
+		if (this.orders >= 4) this.award('orders');
+		if (this.chairs >= 30) this.award('chairs');
+		if (this.printers >= 6) this.award('printers');
+		if (this.climbs >= 4) this.award('climber');
+		if (this.recorder.save(this.seed, this.time)) this.award('ghost');
+		$('won').textContent = this.medals.length ? `New commendation${this.medals.length > 1 ? 's' : ''}: ${this.medals.map(id => MEDALS[id][0]).join(', ')}.` : '';
 		setRows($('stats'), [
 			['Hunt', this.seed], ['Accuracy', `${this.fired ? Math.min(100, Math.round((this.landed / this.fired) * 100)) : 0}%`],
-			['Chairs retired', this.chairs], ['Coffees delivered', `${this.orders} of 4`], ['Clues found', `${this.clues} of 12`], ['Rooms searched', this.roomsSeen], ['Property damage', `${this.damage.toLocaleString('en')} euros`], ['Naps at work', this.naps],
+			['Chairs retired', this.chairs], ['Printers scrapped', this.printers], ['Coffees delivered', `${this.orders} of 4`], ['Clues found', `${this.clues} of 12`], ['Rooms searched', this.roomsSeen], ['Property damage', `${this.damage.toLocaleString('en')} euros`], ['Naps at work', this.naps],
 		]);
 		const scores = storage.get('scores', []);
 		const record = !scores.length || this.time < scores[0].time;
@@ -813,7 +913,7 @@ export class Game {
 		this.sniffCool = (this.sniffCool ?? 0) - real;
 		if (!this.finished) {
 			this.time += real;
-			if (!this.interlude?.rest) p.caffeine -= real * (wired ? 2.4 : 0.55);
+			if (!this.interlude?.rest) p.caffeine -= real * (wired ? 2.4 : 0.55) * (this.recipes.has('drip') ? 0.55 : 1);
 		}
 		p.caffeine = Math.min(p.caffeine, 150);
 		if (this.blend && (this.blendTime -= real) <= 0) this.blend = null;
@@ -825,6 +925,8 @@ export class Game {
 		const lastStep = this.path.at(-1);
 		if (this.interlude) this.interlude.update(real);
 		else if (!lastStep || Math.hypot(lastStep[0] - p.pos.x, lastStep[1] - p.pos.z) > 0.9) this.path.push([p.pos.x, p.pos.z]);
+		if (!this.interlude && !this.boss && this.recorder.now) this.recorder.update(real, p);
+		if (!this.interlude) { this.ghost?.update(real, p); this.offer?.update(real); }
 		if (this.world.radius && p.pos.y < -14) {
 			// A geyser returns you to the saucer.
 			const a = Math.atan2(p.pos.x, p.pos.z);
@@ -876,7 +978,7 @@ export class Game {
 		if (cab >= 0) this.interlude = new Ride(this, cabs[cab], this.levelIndex + 1, cab);
 		else {
 			const well = stairs.find(s => flatDist(s, p.pos) < 0.9);
-			if (well) this.interlude = new Climb(this, this.levelIndex + 1, well.id);
+			if (well) { this.climbs++; this.interlude = new Climb(this, this.levelIndex + 1, well.id); }
 		}
 	}
 
@@ -899,7 +1001,7 @@ export class Game {
 	weather() {
 		const {roof} = this.world;
 		const level = roof?.rainAt(this.player.pos.x, this.player.pos.z) ?? 0;
-		audio.rain(level);
+		audio.rain(FESTIVE ? level * 0.15 : level); // snow is quiet
 		if (roof?.struck) { roof.struck = false; if (level) audio.thunder(0.3 + Math.random() * 1.2); }
 		// Added on top of whatever light the floor has, and taken away again.
 		const flash = level === 1 && !this.player.calm ? roof.flash * 2.2 : 0;
@@ -931,6 +1033,17 @@ export class Game {
 				this.fx.emit(end, {count: target.crit ? 18 : 9, color: target.crit ? 0xffffff : COLORS.crema, speed: 4});
 				target.damage(s.dmg, s.vel);
 				this.marker = 0.12;
+			} else if (hit && s.bounces > 0) {
+				s.bounces--;
+				audio.bounce();
+				this.fx.emit(hit.point, {count: 4, color: 0x7fd4ff, speed: 2});
+				this.world.dressing?.hit(hit.point, this);
+				s.vel.reflect(hit.normal).multiplyScalar(0.9);
+				s.mesh.position.copy(hit.point).addScaledVector(hit.normal, 0.03);
+				s.from.copy(s.mesh.position);
+				s.life -= dt;
+				this.world?.kickDoors({x: end.x, y: 0, z: end.z}, 0.8, 0.6) && audio.door();
+				return true;
 			} else if (hit) {
 				audio.splat();
 				this.world.dressing?.hit(hit.point, this);
@@ -952,7 +1065,8 @@ export class Game {
 		this.items = this.items.filter(i => {
 			i.t += dt;
 			const d = flatDist(i.pos, p.pos);
-			if (d < 2.2 && i.kind === 'bean') {
+			const pull = this.recipes.has('magnet') ? 6 : i.kind === 'bean' ? 2.2 : 0;
+			if (d < pull && Math.abs(p.pos.y - i.pos.y) < 1.6) {
 				i.pos.x = damp(i.pos.x, p.pos.x, 7, dt);
 				i.pos.z = damp(i.pos.z, p.pos.z, 7, dt);
 			}

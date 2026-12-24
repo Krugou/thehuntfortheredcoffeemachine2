@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import {Chair, Mimic} from './actors.js';
+import {Chair, Mimic, Printer} from './actors.js';
 import {audio} from './audio.js';
 import {lightColumn} from './fx.js';
 import {loadModel, normalise} from './models.js';
 import {KIND_COLORS, textTexture} from './plan.js';
 import {CASE, CLUES, ROOMS} from './text.js';
-import {COLORS, damp, flatDist, makeRng} from './util.js';
+import {COLORS, damp, FESTIVE, flatDist, makeRng} from './util.js';
 
 const PROPS = {
 	power: g => { part(g, [0.34, 0.5, 0.14], 0x4a4540, 0); part(g, [0.06, 0.26, 0.08], COLORS.red, 0.12, 0.1).rotation.x = 0.6; },
@@ -32,6 +32,7 @@ const wireMat = new THREE.MeshBasicMaterial({color: 0xff8fd0, wireframe: true, t
 export class Rooms {
 	constructor(game, world, rng) {
 		Object.assign(this, {game, world, rooms: world.rooms, here: null, cams: 0, chairsOff: 0, power: 0, xray: 0, ally: 0, tick: 0, t: 0});
+		if (game.recipes.has('hound')) this.cams = 30;
 		this.visited = new Set();
 		this.group = new THREE.Group();
 		this.textures = [];
@@ -168,7 +169,7 @@ export class Rooms {
 		this.visited.add(this.here.no);
 		game.roomsSeen++;
 		if (this.here.kind === 'wc') game.think('wc');
-		if (this.here.kind === 'roof') game.think('roof');
+		if (this.here.kind === 'roof') { game.think(FESTIVE ? 'snow' : 'roof'); game.award('roof'); }
 	}
 
 	deliver() {
@@ -263,7 +264,7 @@ export class Rooms {
 		this.reload -= dt;
 		if (this.reload > 0) return;
 		this.reload = 0.45;
-		const foe = game.actors.filter(a => !a.dead && ((a instanceof Chair && a.state !== 'sit') || (a === game.machine && a.state === 'run')) && flatDist(a.pos, p.pos) < 11)
+		const foe = game.actors.filter(a => !a.dead && (((a instanceof Chair || a instanceof Printer) && a.state !== 'sit') || (a === game.machine && a.state === 'run')) && flatDist(a.pos, p.pos) < 11)
 			.sort((a, b) => flatDist(a.pos, p.pos) - flatDist(b.pos, p.pos))[0];
 		if (!foe) return;
 		const to = foe.pos.clone().setY(foe.pos.y + 0.7);
