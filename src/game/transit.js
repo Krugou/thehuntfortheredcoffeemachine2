@@ -246,6 +246,7 @@ export class StairWorld extends World {
 			box(solids, concrete, LAND, 0.16, 5, END + LAND / 2, y + RISE - 0.08, 0);
 			path.push([END, y, LANE], [-END, y + RISE / 2, LANE], [-3.2, y + RISE / 2, LANE], [-3.2, y + RISE / 2, -LANE], [-END, y + RISE / 2, -LANE], [END, y + RISE, -LANE], [3.2, y + RISE, -LANE], [3.2, y + RISE, LANE]);
 		}
+		box(this.group, concrete, W * 2, 0.1, 5.2, 0, -0.06, 0); // the bottom of the stairwell
 		const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(RUN / 12 + 0.02, 0.2, 2.4), concrete, steps.length);
 		steps.forEach((p, i) => mesh.setMatrixAt(i, new THREE.Matrix4().setPosition(...p)));
 		const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 1, 0.04), red, storeys * 26);

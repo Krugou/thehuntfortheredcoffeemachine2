@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {Chair, Mimic} from './actors.js';
 import {audio} from './audio.js';
+import {lightColumn} from './fx.js';
 import {loadModel, normalise} from './models.js';
 import {KIND_COLORS, textTexture} from './plan.js';
 import {CASE, CLUES, ROOMS} from './text.js';
@@ -40,8 +41,10 @@ export class Rooms {
 			// Room numbers are painted on the floor, readable for somebody walking in.
 			let at = r.spot;
 			for (let i = 0; i < 3; i++) at = nav.next(home, at.x, at.z) ?? at;
-			const m = this.plane(textTexture([r.no, r.name], {size: 130}), 1.9, 0.95, 0.5);
-			m.rotation.set(-Math.PI / 2, Math.atan2(at.x - r.spot.x, at.z - r.spot.z), 0, 'YXZ');
+			const yaw = Math.atan2(at.x - r.spot.x, at.z - r.spot.z);
+			const k = world.dressing.fit(r, 1.9, 0.95, r.spot, yaw, [1, 0.8, 0.65]) || 0.5; // small rooms get small numbers
+			const m = this.plane(textTexture([r.no, r.name], {size: 130}), 1.9 * k, 0.95 * k, 0.5);
+			m.rotation.set(-Math.PI / 2, yaw, 0, 'YXZ');
 			m.position.set(r.spot.x, 0.014, r.spot.z);
 		}
 		this.props = this.rooms.filter(r => PROPS[r.kind]).map(room => {
@@ -63,8 +66,7 @@ export class Rooms {
 		if (far.length) {
 			this.order = rng.pick(far);
 			this.table = new THREE.Group();
-			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 2.8, 20, 1, true), new THREE.MeshBasicMaterial({color: 0xffffff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false}));
-			beam.position.y = 1.4;
+			const beam = lightColumn(0xffffff, 0.5, 2.6, 0.4);
 			this.table.add(beam, this.sign('Deliver here', '#ffffff', 1.9));
 			this.table.position.set(this.order.spot.x, 0, this.order.spot.z);
 			this.group.add(this.table);
@@ -93,8 +95,7 @@ export class Rooms {
 			bag.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.05), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.5})));
 			part(bag, [0.36, 0.07, 0.07], COLORS.red, 0.2);
 			part(bag, [0.16, 0.2, 0.03], 0x3a2418, -0.05);
-			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 2.8, 16, 1, true), new THREE.MeshBasicMaterial({color: 0xfff3b0, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false}));
-			beam.position.y = 1.4;
+			const beam = lightColumn(0xfff3b0, 0.3, 2.6, 0.35);
 			object.add(bag, beam, this.sign('Clue', '#fff3b0', 1.6));
 			object.position.set(r.spot.x, 0, r.spot.z);
 			this.group.add(object);

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {animateMachine, buildMachine, Chair, Machine, Mimic} from './actors.js';
 import {audio} from './audio.js';
 import {Boss} from './boss.js';
-import {Fx, Post} from './fx.js';
+import {Fx, lightColumn, Post} from './fx.js';
 import {Input} from './input.js';
 import {drawLatte} from './latte.js';
 import {loadModel, normalise} from './models.js';
@@ -54,10 +54,18 @@ export class Game {
 		this.renderer.toneMappingExposure = 1.15;
 		this.renderer.xr.enabled = true;
 		this.scene = new THREE.Scene();
-		this.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.04, 400);
+		this.camera = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.08, 400);
 		this.player = new Player(this.camera);
 		this.fx = new Fx();
 		this.ambient = new THREE.HemisphereLight(0xffffff, 0x222222, 1);
+		// Two faint lights from opposite sides, so that walls meeting in a corner never have the same shade. They follow the ambient light.
+		this.shade = [[0xfff0dc, 0.34, 0.8, 0.5, 0.35], [0xc8d8ff, 0.24, -0.3, -0.45, -0.9]].map(([color, part, ...at]) => {
+			const l = new THREE.DirectionalLight(color, 0);
+			l.position.set(...at);
+			l.userData.part = part;
+			this.scene.add(l);
+			return l;
+		});
 		this.scene.add(this.player.rig, this.fx.group, this.ambient);
 		this.post = new Post(this.renderer, this.scene, this.camera);
 		this.discoLights = [0xff2a6d, 0x05d9e8, 0xffe14d].map(c => {
@@ -584,17 +592,17 @@ export class Game {
 		const walk = [1, 3].map(i => nav.distance(this.playerField, lifts[i].x, lifts[i].z));
 		this.guideTo(walk[1] < walk[0] ? 3 : 1);
 		this.beacon = new THREE.Group();
-		for (const l of lifts) {
-			const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 3, 20, 1, true), new THREE.MeshBasicMaterial({color: 0x4dff88, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false}));
-			beam.position.set(l.x, 1.5, l.z);
+		for (const c of this.world.cabs) {
+			const beam = lightColumn(0x4dff88, 0.5, 2.6, 0.55);
+			beam.position.set(c.origin.x - 0.75 * c.side, 0, c.origin.z);
 			this.beacon.add(beam);
 		}
 		const near = lifts[this.liftGoal];
 		this.lamp(near.x, 1.8, near.z, 2.5, 0x4dff88);
 		for (const c of this.world.cabs) { c.target = 1; c.setScreen(CASE.lift[this.levelIndex + 1][0]); }
 		for (const s of this.world.stairs) {
-			const door = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 3, 24, 1, true), new THREE.MeshBasicMaterial({color: 0xffb347, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false}));
-			door.position.set(s.x, 1.5, s.z);
+			const door = lightColumn(0xffb347, 0.7, 2.8, 0.75);
+			door.position.set(s.x, 0, s.z);
 			const sign = this.rooms.sign(`Stairwell ${s.id}`, '#ffb347', 1.9);
 			sign.position.set(s.x, 1.9, s.z);
 			this.beacon.add(door, sign);
@@ -749,6 +757,7 @@ export class Game {
 		const dt = Math.min(raw, 0.05);
 		this.input.poll(dt);
 		if (this.state === 'play') this.update(dt);
+		for (const l of this.shade) l.intensity = this.ambient.intensity * l.userData.part;
 		this.vrHud.update(dt, this);
 		if (this.renderer.xr.isPresenting) this.renderer.render(this.scene, this.camera);
 		else if (this.state === 'title') this.renderTitle(now / 1000, dt);

@@ -32,16 +32,18 @@ export class Lift {
 		this.open = 0;
 		this.target = 0;
 		const g = this.group;
-		box(g, dark, DEPTH, 0.02, HALF * 2, DEPTH / 2, 0.005, 0);
+		const front = goods ? 0.18 : 0.09; // lift 4 stands in a thin wall and needs a frame that sticks out
+		const out = goods ? 0.05 : 0;
+		box(g, dark, DEPTH, 0.05, HALF * 2, DEPTH / 2, 0.02, 0); // clear of the corridor floor under lift 4
 		box(g, panel, DEPTH, 0.05, HALF * 2, DEPTH / 2, TOP, 0);
 		box(g, lampMat, 1.2, 0.03, 0.5, DEPTH / 2, TOP - 0.03, 0);
 		box(g, panel, 0.05, TOP, HALF * 2, DEPTH, TOP / 2, 0);
 		for (const s of [-1, 1]) {
 			box(g, panel, DEPTH, TOP, 0.05, DEPTH / 2, TOP / 2, s * HALF);
 			box(g, red, DEPTH, 0.09, 0.03, DEPTH / 2, 0.95, s * (HALF - 0.05));
-			box(g, steel, 0.09, 3, 0.63, -0.02, 1.5, s * (GAP + 0.315));
+			box(g, steel, front, 3, 0.63, -0.02, 1.5, s * (GAP + 0.315));
 		}
-		box(g, steel, 0.09, 0.85, GAP * 2, -0.02, 2.575, 0);
+		box(g, steel, front, 0.85, GAP * 2, -0.02, 2.575, 0);
 		this.doors = [-1, 1].map(s => {
 			const d = new THREE.Group();
 			box(d, steel, 0.05, 2.15, 0.2, 0, 1.075, s * 0.21);
@@ -66,7 +68,7 @@ export class Lift {
 		this.sign.height = 128;
 		this.signTex = new THREE.CanvasTexture(this.sign);
 		this.signTex.colorSpace = THREE.SRGBColorSpace;
-		for (const [px, ry] of [[-0.075, -Math.PI / 2], [0.035, Math.PI / 2]]) {
+		for (const [px, ry] of [[-0.075 - out, -Math.PI / 2], [0.035 + out, Math.PI / 2]]) {
 			const m = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.28), new THREE.MeshBasicMaterial({map: this.signTex, fog: false}));
 			m.position.set(px, 2.36, 0);
 			m.rotation.y = ry;

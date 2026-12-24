@@ -57,7 +57,7 @@ function worldPositions(meshes) {
 
 function meshesOf(root) {
 	const list = [];
-	root.updateMatrixWorld(true);
+	root.updateWorldMatrix(true, true); // parents too: a stairwell's block hangs in a group that has been moved
 	root.traverse(o => o.isMesh && list.push(o));
 	return list;
 }
@@ -198,7 +198,7 @@ export class World {
 			this.cabs.push(cab);
 			const b = button.clone();
 			b.position.z = z;
-			if (goods) { b.rotation.y = Math.PI; b.position.set(x - 0.97, 0, toMetres(LIFT4).z - 7.65); }
+			if (goods) { b.rotation.y = Math.PI; b.position.set(x - 0.925, 0, toMetres(LIFT4).z - 7.65); }
 			b.traverse(o => {
 				if (!o.isMesh) return;
 				o.material = o.material.clone();

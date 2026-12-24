@@ -113,6 +113,32 @@ const CaffeineShader = {
 		}`,
 };
 
+const columnVertex = `
+	varying float vUp; varying vec3 vAt; varying vec3 vOut;
+	void main(){ vUp=uv.y; vec4 p=modelMatrix*vec4(position,1.); vAt=p.xyz; vOut=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*p; }`;
+const columnFragment = `
+	uniform vec3 color; uniform float strength; varying float vUp; varying vec3 vAt; varying vec3 vOut;
+	void main(){
+		vec3 to=cameraPosition-vAt; float far=length(to.xz);
+		float round=max(0.,dot(normalize(vOut.xz),to.xz/max(far,.001)));
+		// Soft at the sides, fading upwards, and gone before you walk into it.
+		gl_FragColor=vec4(color,strength*round*round*pow(1.-vUp,1.6)*smoothstep(.5,2.2,far));
+		#include <colorspace_fragment>
+	}`;
+
+/** A shaft of light standing on the floor, with a ring around its foot. */
+export function lightColumn(color, radius, height, strength) {
+	const g = new THREE.Group();
+	const shaft = new THREE.Mesh(
+		new THREE.CylinderGeometry(radius, radius, height, 28, 1, true).translate(0, height / 2, 0),
+		new THREE.ShaderMaterial({uniforms: {color: {value: new THREE.Color(color)}, strength: {value: strength}}, vertexShader: columnVertex, fragmentShader: columnFragment, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending}),
+	);
+	const ring = new THREE.Mesh(new THREE.RingGeometry(radius * 0.9, radius, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color, transparent: true, opacity: 0.7, depthWrite: false}));
+	ring.position.y = 0.022;
+	g.add(shaft, ring);
+	return g;
+}
+
 export class Post {
 	constructor(renderer, scene, camera) {
 		this.renderer = renderer;

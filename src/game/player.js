@@ -75,6 +75,12 @@ export class Player {
 			m.emissive.copy(m.color);
 			m.emissiveIntensity = 0.28;
 		}
+		// Held things are drawn in the first sliver of the depth range, so walls and furniture never cut into them.
+		for (const prop of [this.gun, this.cup]) prop.traverse(o => {
+			if (!o.isMesh) return;
+			o.onBeforeRender = r => { if (!this.xr) r.getContext().depthRange(0, 0.02); };
+			o.onAfterRender = r => r.getContext().depthRange(0, 1);
+		});
 		this.toFlat();
 	}
 

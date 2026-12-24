@@ -105,7 +105,7 @@ export function buildTraced(plan) {
 		for (const [c0, c1, tall] of [...s.cuts.toSorted((a, b) => a[0] - b[0]), [s.l, s.l]]) {
 			if (c0 - from > 0.03) {
 				walls.push(slab(at(from), at(c0), s.thick, 0, HEIGHT, from === 0 && c0 === s.l ? s.thick * 0.9 : 0));
-				skirting.push(slab(at(from), at(c0), s.thick + 0.04, 0, 0.12));
+				skirting.push(slab(at(from), at(c0), s.thick + 0.04, 0, 0.12, 0.02));
 			}
 			if (c1 > c0 && !tall) walls.push(slab(at(c0), at(c1), s.thick, LINTEL, HEIGHT));
 			from = Math.max(from, c1);

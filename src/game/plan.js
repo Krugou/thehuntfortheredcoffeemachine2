@@ -67,32 +67,54 @@ export function drawPlan(canvas, world, {title = '', reveal = 1, player = null, 
 	g.stroke();
 	if (reveal < 1) return;
 	const small = clamp(W / 62, 11, 20);
-	for (const r of world.rooms) {
-		const [x, y] = at(r.mid.x, r.mid.z);
-		const color = KIND_COLORS[r.kind];
-		// Small rooms without a purpose keep their number to themselves, or the plan turns to soup.
-		const size = Math.sqrt(Math.abs(r.poly.reduce((a, p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return a + p.x * q.z - q.x * p.z; }, 0)) / 2) * s;
-		if (!color && r !== order && size < small * 2.3) continue;
-		g.fillStyle = r === order ? '#fff' : color ?? '#f6e7cf99';
-		font(color || r === order ? small * 1.1 : small * 0.85, 700);
-		g.fillText(r.no, x, y + small * 0.3);
+	// Texts never cover each other: each one takes the first free place around its point, and gives up when there is none.
+	const taken = [];
+	const reserve = (x, y, r) => taken.push([x - r, y - r, x + r, y + r]);
+	const label = (text, x, y, color, size, gap = 0) => {
+		font(size, 700);
+		const w = g.measureText(text).width / 2 + 1;
+		const h = size * 0.42;
+		const dy = gap + h + 1;
+		const dx = gap + w + 2;
+		for (const [px, py] of [...(gap ? [] : [[0, 0]]), [0, -dy], [0, dy], [dx, 0], [-dx, 0], [dx, -dy], [-dx, -dy], [dx, dy], [-dx, dy], [0, -dy * 2], [0, dy * 2]]) {
+			const box = [x + px - w, y + py - h, x + px + w, y + py + h];
+			if (taken.some(t => t[0] < box[2] && t[2] > box[0] && t[1] < box[3] && t[3] > box[1])) continue;
+			taken.push(box);
+			g.lineWidth = size / 5;
+			g.lineJoin = 'round';
+			g.strokeStyle = '#1b0f0a';
+			g.strokeText(text, x + px, y + py + size * 0.34);
+			g.fillStyle = color;
+			g.fillText(text, x + px, y + py + size * 0.34);
+			return;
+		}
+	};
+	const dot = W / 130;
+	const spots = clues.map(p => [p, '#fff3b0', '?']);
+	if (cleared) {
+		spots.unshift([world.lifts[1], '#4dff88', 'Lifts']);
+		if (world.lifts[3]) spots.unshift([world.lifts[3], '#4dff88', 'Lift 4']);
+		for (const w of world.stairs) spots.unshift([w, '#ffb347', `Stairs ${w.id}`]);
 	}
-	const spot = (p, color, label, below = false) => {
+	if (machine) spots.unshift([machine, '#ff3b22', 'Machine']);
+	if (player) reserve(...at(player.pos.x, player.pos.z), W / 80);
+	for (const [p, color] of spots) {
 		const [x, y] = at(p.x, p.z);
 		g.fillStyle = color;
 		g.beginPath();
-		g.arc(x, y, W / 130, 0, 7);
+		g.arc(x, y, dot, 0, 7);
 		g.fill();
-		font(small * 1.1, 700);
-		g.fillText(label, x, below ? y + W / 90 + small : y - W / 90);
-	};
-	for (const c of clues) spot(c, '#fff3b0', '?');
-	if (cleared) {
-		spot(world.lifts[1], '#4dff88', 'Lifts');
-		if (world.lifts[3]) spot(world.lifts[3], '#4dff88', 'Lift 4');
-		for (const s of world.stairs) spot(s, '#ffb347', `Stairs ${s.id}`, true);
+		reserve(x, y, dot);
 	}
-	if (machine) spot(machine, '#ff3b22', 'Machine');
+	if (order) label(order.no, ...at(order.mid.x, order.mid.z), '#fff', small * 1.1);
+	for (const [p, color, text] of spots) label(text, ...at(p.x, p.z), color, small * 1.1, dot);
+	for (const r of world.rooms.filter(o => o !== order).sort((p, q) => !!KIND_COLORS[q.kind] - !!KIND_COLORS[p.kind])) {
+		const color = KIND_COLORS[r.kind];
+		// Small rooms without a purpose keep their number to themselves, or the plan turns to soup.
+		const size = Math.sqrt(Math.abs(r.poly.reduce((a, p, i) => { const q = r.poly[(i + 1) % r.poly.length]; return a + p.x * q.z - q.x * p.z; }, 0)) / 2) * s;
+		if (!color && size < small * 2.3) continue;
+		label(r.no, ...at(r.mid.x, r.mid.z), color ?? '#f6e7cf99', color ? small * 1.1 : small * 0.85);
+	}
 	if (!player) return;
 	const [x, y] = at(player.pos.x, player.pos.z);
 	const dir = Math.atan2(Math.sin(player.yaw), -Math.cos(player.yaw));

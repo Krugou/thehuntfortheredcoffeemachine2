@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {audio} from './audio.js';
-import {KIND_COLORS} from './plan.js';
+import {leftovers, patch} from './fill.js';
+import {KIND_COLORS, slicePlan} from './plan.js';
 import {BOARDS, NEON, POSTERS} from './text.js';
 import {COLORS} from './util.js';
 
@@ -347,6 +348,7 @@ export class Dressing {
 		for (const r of rooms) r.cells = nav.cells.map(i => nav.point(i)).filter(p => r.has(p.x, p.z));
 		// The roof looks after itself.
 		rooms.forEach((r, i) => r.kind !== 'roof' && this.layFloor(r, i));
+		this.fillGaps();
 		rooms.forEach((r, i) => r.kind !== 'roof' && this.furnish(r, i));
 		this.crimeScene();
 		this.guideLines();
@@ -365,12 +367,53 @@ export class Dressing {
 		return m;
 	}
 
-	layFloor(room, i) {
-		const shape = new THREE.Shape(room.poly.map(p => new THREE.Vector2(p.x, -p.z)));
+	/** The largest of a few sizes at which a decal stays inside the room, or 0. */
+	fit(room, w, h, p, yaw, sizes = [1, 0.7, 0.5]) {
+		const c = Math.cos(yaw);
+		const s = Math.sin(yaw);
+		return sizes.find(k => [-0.5, 0, 0.5].every(u => [-0.5, 0, 0.5].every(v => {
+			const x = u * w * k;
+			const z = v * h * k;
+			return room.has(p.x + x * c + z * s, p.z - x * s + z * c);
+		}))) ?? 0;
+	}
+
+	/** A decal somewhere in the room. It never runs under a wall into the next room. */
+	scatter(room, spots, tex, w, h, y, opts) {
+		for (let t = 0; t < 10; t++) {
+			const p = this.rng.pick(spots);
+			const yaw = this.rng() * 6;
+			const k = this.fit(room, w, h, p, yaw);
+			if (k) return this.flat(tex, w * k, h * k, p.x, p.z, yaw, y, opts);
+		}
+		return null;
+	}
+
+	/** Lays the floor that no room on the drawing covers: strips along the walls, and unnamed corridors. */
+	fillGaps() {
+		const {rooms, bounds, doors, plan} = this.world;
+		const shut = doors.flatMap(({mesh}) => {
+			mesh.updateMatrixWorld();
+			const g = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone();
+			return slicePlan(g.applyMatrix4(mesh.matrixWorld).attributes.position.array, 1.4);
+		});
+		const hall = rooms.findIndex((r, i) => r.kind !== 'roof' && floorOf(r, i) === 'hall');
+		const {under, over} = leftovers(bounds, rooms, plan, shut, (x, z) => this.world.hasFloor(x, z));
+		for (const [map, y] of [[under, 0.002], [over, 0.0075]]) for (const [k, rects] of map) {
+			const i = k === 'hall' ? hall : k;
+			if (rects.length && rooms[i] && rooms[i].kind !== 'roof') this.group.add(patch(rects, this.floorMat(rooms[i], i), y));
+		}
+	}
+
+	floorMat(room, i) {
 		const kind = floorOf(room, i);
 		const [draw, size] = FLOORS[kind];
-		const mat = new THREE.MeshLambertMaterial({map: paint(`floor-${kind}`, 256, 256, draw, size), polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide});
-		const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), mat);
+		return new THREE.MeshLambertMaterial({map: paint(`floor-${kind}`, 256, 256, draw, size), polygonOffset: true, polygonOffsetFactor: -1, side: THREE.DoubleSide});
+	}
+
+	layFloor(room, i) {
+		const shape = new THREE.Shape(room.poly.map(p => new THREE.Vector2(p.x, -p.z)));
+		const m = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2), this.floorMat(room, i));
 		m.position.y = 0.004 + (i % 3) * 0.001;
 		this.group.add(m);
 	}
@@ -498,13 +541,10 @@ export class Dressing {
 		const spots = room.cells.filter(p => this.keep.every(q => Math.hypot(p.x - q.x, p.z - q.z) > 1.6));
 		if (!spots.length) return;
 		if (big || rng() < 0.3) {
-			for (let k = 0; k < (big ? 2 : 1); k++) {
-				const p = rng.pick(spots);
-				this.flat(blinds(), 2.6, 3.9, p.x, p.z, rng() * 6, 0.0105, {emissive: 0xaac8ff, emissiveMap: blinds(), emissiveIntensity: 0.5, blending: THREE.AdditiveBlending});
-			}
+			for (let k = 0; k < (big ? 2 : 1); k++) this.scatter(room, spots, blinds(), 2.6, 3.9, 0.0105, {emissive: 0xaac8ff, emissiveMap: blinds(), emissiveIntensity: 0.5, blending: THREE.AdditiveBlending});
 		}
-		if (/office|Classroom|Storage|Meeting/i.test(room.name) && rng() < 0.6) { const p = rng.pick(spots); this.flat(papers(), 1.8, 1.8, p.x, p.z, rng() * 6, 0.0115); }
-		if (!this.openSky && this.fans.length < 6 && (room.kind === 'pantry' || (big && rng() < 0.5))) this.fan(room.spot);
+		if (/office|Classroom|Storage|Meeting/i.test(room.name) && rng() < 0.6) this.scatter(room, spots, papers(), 1.8, 1.8, 0.0115);
+		if (!this.openSky && this.fans.length < 6 && (room.kind === 'pantry' || (big && rng() < 0.5)) && this.fit(room, 2.2, 2.2, room.spot, 0, [1])) this.fan(room.spot);
 	}
 
 	fan(p) {
@@ -531,7 +571,9 @@ export class Dressing {
 		}
 		if (!free.length) return;
 		const p = this.scene = rng.pick(free);
-		this.flat(chalk(), 2, 2, p.x, p.z, rng() * 6, 0.0125);
+		const turn = rng() * 6;
+		const size = 2 * (this.fit(room, 2, 2, p, turn) || 0.5);
+		this.flat(chalk(), size, size, p.x, p.z, turn, 0.0125);
 		for (let i = 0; i < 5; i++) {
 			const a = i * 1.257 + rng() * 0.6;
 			const x = p.x + Math.cos(a) * 1.35;
@@ -607,7 +649,7 @@ export class Dressing {
 	lamps() {
 		if (this.openSky) return;
 		const spots = [];
-		for (const r of this.world.rooms) if (r.kind !== 'roof') for (const p of r.cells) if (Math.round(p.x / 0.5) % 7 === 0 && Math.round(p.z / 0.5) % 7 === 0) spots.push(p);
+		for (const r of this.world.rooms) if (r.kind !== 'roof') for (const p of r.cells) if (Math.round(p.x / 0.5) % 7 === 0 && Math.round(p.z / 0.5) % 7 === 0 && this.fit(r, 1.1, 0.55, p, 0, [1])) spots.push(p);
 		this.panels = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.04, 0.55), new THREE.MeshBasicMaterial(), spots.length);
 		spots.forEach((p, i) => { this.panels.setMatrixAt(i, m4.makeTranslation(p.x, 3, p.z)); this.panels.setColorAt(i, col.set(0xffedc8).multiplyScalar(this.rng() < 0.3 ? 0.12 : 0.85)); });
 		this.group.add(this.panels);
