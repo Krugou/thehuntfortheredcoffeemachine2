@@ -130,6 +130,12 @@ export class Game {
 			this.refreshTitle();
 		};
 		$('vr').onclick = () => this.input.enterVr();
+		$('resetscores').onclick = () => {
+			if (!confirm('Reset your best times and ghost runs? Commendations are kept.')) return;
+			storage.set('scores', []);
+			storage.set('ghosts', {});
+			this.refreshTitle();
+		};
 		$('volume').value = audio.volume;
 		$('volume').oninput = e => audio.setVolume(Number(e.target.value));
 		$('sens').value = this.player.sens;

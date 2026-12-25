@@ -157,3 +157,24 @@ input { accent-color: var(--ink); }
 	.touching #nose { width: 40vw; }
 }
 @media (prefers-reduced-motion: reduce) { #lift .doors { animation: none; } }
+
+.reset-scores {
+  display: block;
+  width: max-content;
+  min-height: 36px;
+  margin: 12px 0 0;
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.reset-scores:hover,
+.reset-scores:focus-visible {
+  opacity: 1;
+}
