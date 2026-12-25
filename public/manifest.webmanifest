@@ -1,0 +1,28 @@
+{
+  "name": "Red Coffee Machine 2",
+  "short_name": "Red Coffee Machine 2",
+  "description": "The red coffee machine grew legs. Chase it up five floors, armed with a portafilter. Plays in the browser on desktop, phone and VR.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#c91d1b",
+  "theme_color": "#c91d1b",
+  "icons": [
+    {
+      "src": "pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
